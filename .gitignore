@@ -1,0 +1,23 @@
+# 私有环境、日志和本机临时状态
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.ai-kit.lock
+.DS_Store
+Thumbs.db
+.idea/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+target/
+dist/
+coverage/
+.gradle/
+local.properties
+# 派生的上下文摘要可含私有资料，按需单独审查
+ai/archive/*.md
+!ai/archive/README.md
