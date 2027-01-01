@@ -18,6 +18,8 @@ def main():
     a = p.parse_args()
     r = a.root.resolve()
     ensure_workspace(r)
+    from product import guard
+    guard(r)
     if not 4 <= a.id <= 999999:
         raise ValueError('序号应在4至999999之间')
     for k in ('title', 'goal', 'accept', 'stage', 'depends', 'prototype'):

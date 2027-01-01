@@ -22,7 +22,17 @@ def main():
     limit = conf['ai']['context_chars'] if a.limit is None else a.limit
     if not 1000 <= limit <= 30000:
         raise ValueError('预算需在 1000 至 30000 范围')
-    out = build(r, conf, rows, a.task, levels[a.level], limit, warns)
+    from product import summary
+    info = summary(r)
+    banner = ''
+    if info['status'] != 'inactive':
+        banner = f"产品审核 v{info['revision']} · {info['status']}　{info['message']}\n"
+        if info['status'] == 'ready':
+            banner += f"核对 docs/00-project/product/v{info['revision']:03}/TRACE.md，按看板依赖和授权范围开发。\n"
+    if info['status'] in ('inactive', 'ready'):
+        out = (banner + build(r, conf, rows, a.task, levels[a.level], limit, warns))[:limit]
+    else:
+        out = banner + '先用 python aikit.py product status 核对当前版本。打开 dashboard 进入 AI 产品经理。'
     if a.output:
         if not a.output.startswith('ai/archive/') or not a.output.endswith('.md'):
             raise ValueError('请用 ai/archive/ 下的新 .md 文件')

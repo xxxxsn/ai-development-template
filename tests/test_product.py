@@ -1,0 +1,211 @@
+"""从真实日常入口验证新手流程、隔离、审查版本及旧工作区退化处理。"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from product import pairing, DOCUMENTS
+
+
+class ProductTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve()
+        self.project = self.base / '新项目'
+        self.cli = ROOT / 'aikit.py'
+        self.run_cli('init', '--name', '需求工作台', '--code', 'my-tool', '--description',
+                     '先评审原型，再开发。', '--target', self.project, '--apply')
+        self.cli = self.project / 'aikit.py'
+        self.p = dict(format='ai-kit-product/1', name='需求工作台', idea='让用户少记提示词🌱',
+                      audience='个人用户', pain='常忘记操作顺序', value='一次找到流程', business='免费试用',
+                      platform='桌面网页', constraints='不上传原始文件', competition='人工记录，待访谈',
+                      history=['从简化输入开始'], reviewed=True, features=[
+                          dict(id='F-001', name='查询 | 记录', priority='P0', description='按场景选择\n输入', acceptance='找到三个结果'),
+                          dict(id='F-002', name='导出', priority='P1', description='导出结果', acceptance='本地文件可读'),
+                          dict(id='F-003', name='收藏', priority='P0', description='选中星标', acceptance='重复操作取消收藏')])
+        self.plan, self.proto = self.base / 'plan.json', self.base / 'ui.html'
+        self.snapshot()
+
+    def run_cli(self, *args, ok=True):
+        p = subprocess.run([sys.executable, '-B', self.cli, *args], cwd=self.base, capture_output=True,
+                           text=True, encoding='utf-8', env=dict(os.environ, PYTHONUTF8='1'), timeout=60)
+        text = p.stdout + p.stderr
+        self.assertNotIn('Traceback', text)
+        self.assertEqual(p.returncode == 0, ok, text[-1100:])
+        return text
+
+    def snapshot(self):
+        self.plan.write_text(json.dumps(self.p, ensure_ascii=False), encoding='utf-8')
+        self.proto.write_text('<!doctype html><meta name="ai-kit-plan" content="' + pairing(self.p) + '">'
+                              + ''.join(f'<button data-feature="{f["id"]}">查看</button>' for f in self.p['features'])
+                              + '<script>window.neverEmbedPrivatePrototype=1</script>', encoding='utf-8')
+
+    def product(self, *args, **kw):
+        return self.run_cli('product', *args, **kw)
+
+    def send(self, *opts, **kw):
+        return self.product('import', '--plan', self.plan, '--prototype', self.proto, *opts, **kw)
+
+    def approve(self, n=1, **kw):
+        return self.product('approve', '--revision', str(n), '--reviewer', '负责人',
+                            '--confirm', '确认原型', '--apply', **kw)
+
+    def ready(self):
+        self.send('--apply')
+        self.approve()
+        self.product('prepare', '--revision', '1', '--apply')
+
+    def text(self, name):
+        return (self.project / name).read_text(encoding='utf-8')
+
+    def status(self, ok=True):
+        return json.loads(self.product('status', '--json', ok=ok))['status']
+
+    def test_full_path_no_implicit_approval(self):
+        self.assertEqual(self.status(), 'inactive')
+        self.product('check')
+        self.product('begin', '--idea', '只知道想做个应用')
+        self.assertFalse((self.project / 'ai/product.json').exists())
+        self.product('begin', '--idea', '只知道想做个应用', '--apply')
+        self.assertIn('暂不开发', self.run_cli('start'))
+        self.send()
+        self.assertFalse((self.project / 'docs/00-project/product').exists())
+        self.send('--apply')
+        self.assertEqual(self.status(), 'draft')
+        self.product('check', ok=False)
+        self.product('prepare', '--revision', '1', '--apply', ok=False)
+        self.product('approve', '--revision', '1', '--reviewer', '甲', '--apply', ok=False)
+        self.approve(2, ok=False)
+        self.approve()
+        self.assertEqual(self.status(), 'approved')
+        self.product('check', ok=False)
+        self.approve(ok=False)
+        self.product('prepare', '--revision', '1')
+        self.assertNotIn('T-004', self.text('ai/TASK_BOARD.md'))
+        self.product('prepare', '--revision', '1', '--apply')
+        self.assertEqual(self.status(), 'ready')
+        self.product('check')
+        self.run_cli('check')
+        self.assertIn('TRACE.md', self.run_cli('context', '--level', 'core', '--limit', '1000'))
+        for name in DOCUMENTS:
+            self.assertIn('需求工作台', self.text('docs/00-project/product/v001/' + name))
+        self.assertIn('F-002 | P1', self.text('docs/00-project/product/v001/TRACE.md'))
+        board = self.text('ai/TASK_BOARD.md')
+        self.assertIn('T-005', board)
+        self.assertNotIn('T-006', board)
+        self.assertNotIn('已完成', board)
+        self.assertIn('QA-004', self.run_cli('trace', 'T-004'))
+        self.product('prepare', '--revision', '1', '--apply', ok=False)
+        self.assertEqual(board, self.text('ai/TASK_BOARD.md'))
+
+    def test_guard_applies_to_task_team_feature_and_verify(self):
+        self.send('--apply')
+        self.assertIn('暂不开发', self.run_cli('task', 'T-001', '--state', '进行中',
+                                           '--owner', '甲', '--next', '开工', '--apply', ok=False))
+        self.assertIn('暂不开发', self.run_cli('feature', '--id', '4', '--title', '开发',
+                                           '--goal', '检查', '--accept', '通过', '--apply', ok=False))
+        self.assertIn('暂不开发', self.run_cli('team', 'claim', 'T-001', '--scope', 'src', '--owner', '甲',
+                                           '--next', '写测试', '--apply', ok=False))
+        self.assertIn('暂不开发', self.run_cli('verify', '--task', 'T-001', '--run', '--',
+                                           sys.executable, '-c', 'print(123)', ok=False))
+        self.assertIn('尚未放行', self.run_cli('prompt', 'show', '03'))
+        self.assertNotIn('进行中', self.text('ai/TASK_BOARD.md'))
+
+    def test_preview_mismatch_and_malformed_input(self):
+        self.p['idea'] += '更新'
+        self.plan.write_text(json.dumps(self.p), encoding='utf-8')
+        self.send('--apply', ok=False)
+        self.snapshot()
+        self.proto.write_text(self.proto.read_text(encoding='utf-8').replace('F-003', 'F-004'), encoding='utf-8')
+        self.send('--apply', ok=False)
+        for change in (dict(features=[]), dict(features=[self.p['features'][1]]),
+                       dict(features=[self.p['features'][0]] * 2), dict(history='错误'), dict(name='')):
+            self.plan.write_text(json.dumps(self.p | change), encoding='utf-8')
+            self.send('--apply', ok=False)
+        self.assertEqual(self.status(), 'inactive')
+
+    def test_revision_and_tamper_detection(self):
+        self.send('--apply')
+        self.approve()
+        self.p['feedback'] = '保留一条记录'
+        self.snapshot()
+        self.send('--apply')
+        self.assertEqual(self.status(), 'draft')
+        self.approve(1, ok=False)
+        self.approve(2)
+        self.product('prepare', '--revision', '2', '--apply')
+        self.assertTrue((self.project / 'docs/00-project/product/v001/approval.json').is_file())
+        for name in ('prototype.html', 'plan.json', 'approval.json', 'API.md', 'TRACE.md'):
+            path = self.project / 'docs/00-project/product/v002' / name
+            raw = path.read_bytes()
+            path.write_bytes(raw + b' ')
+            self.assertEqual(self.status(False), 'stale')
+            self.run_cli('check', ok=False)
+            path.write_bytes(raw)
+        self.product('check')
+        index = self.project / 'ai/product.json'
+        index.unlink()
+        self.assertEqual(self.status(False), 'invalid')
+
+    def test_original_files_preserved_and_conflict_atomic(self):
+        self.run_cli('feature', '--id', '19', '--title', '旧业务', '--goal', '原有', '--accept', '保留', '--apply')
+        self.send('--apply')
+        self.approve()
+        before = self.text('ai/TASK_BOARD.md')
+        path = self.project / 'docs/10-testing/QA-021.md'
+        path.write_text('原有内容', encoding='utf-8')
+        self.product('prepare', '--revision', '1', '--apply', ok=False)
+        self.assertEqual(self.text('ai/TASK_BOARD.md'), before)
+        self.assertEqual(path.read_text(encoding='utf-8'), '原有内容')
+        self.assertFalse((self.project / 'docs/02-features/F-020.md').exists())
+        path.unlink()
+        self.product('prepare', '--revision', '1', '--apply')
+        self.assertIn('T-020', self.text('ai/TASK_BOARD.md'))
+        self.assertIn('旧业务', self.text('ai/TASK_BOARD.md'))
+
+    def test_dashboard_never_embeds_imported_program_or_idea(self):
+        self.ready()
+        output = self.base / 'dash.html'
+        self.run_cli('dashboard', '--output', output)
+        body = output.read_text(encoding='utf-8')
+        self.assertNotIn('neverEmbedPrivatePrototype', body)
+        self.assertNotIn('让用户少记提示词', body)
+        self.assertIn('"status": "ready"', body)
+        self.assertIn('AI 产品经理', body)
+        self.assertIn('AI 提示词中心', body)
+
+    def test_board_drift_blocks_opening_and_bad_index_fails_closed(self):
+        self.ready()
+        path = self.project / 'docs/00-project/TRACEABILITY.md'
+        path.write_text(path.read_text(encoding='utf-8').replace('T-004', 'T-099'), encoding='utf-8')
+        self.assertEqual(self.status(False), 'stale')
+        path = self.project / 'ai/product.json'
+        path.write_text('{"status": "ready", "status": "draft"}', encoding='utf-8')
+        self.assertEqual(self.status(False), 'invalid')
+        self.product('check', ok=False)
+        self.send('--apply', ok=False)
+
+    def test_mother_and_sidecar(self):
+        self.cli = ROOT / 'aikit.py'
+        self.product('begin', '--idea', '不能写进发行母版', '--apply', ok=False)
+        legacy = self.base / 'old-project'
+        legacy.mkdir()
+        (legacy / 'README.md').write_text('业务说明', encoding='utf-8')
+        self.run_cli('init', '--target', legacy, '--mode', 'sidecar', '--profile', 'text-reader', '--apply')
+        self.cli = legacy / '.ai-kit/aikit.py'
+        self.send('--root', legacy, '--apply')
+        self.approve()
+        self.product('--root', legacy, 'prepare', '--revision', '1', '--apply')
+        self.product('check')
+        self.assertEqual((legacy / 'README.md').read_text(encoding='utf-8'), '业务说明')
+        self.assertTrue((legacy / '.ai-kit/ai/product.json').is_file())
+
+
+if __name__ == '__main__':
+    unittest.main()

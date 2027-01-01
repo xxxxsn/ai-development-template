@@ -1,12 +1,12 @@
 """在独立目标创建模板。默认预览。只新增文件，不修改既有文件。"""
 import sys
 sys.dont_write_bytecode = True
-import argparse, json, os
+import argparse, os
 from pathlib import Path
 from kit import ROOT, split, entry, config, parse_config, safe, linklike, read, dump, validate
 import hashlib
 from knowledge import pages, initialize, local, describe
-from upgrade import baseline_text, BASELINE
+from upgrade import BASELINE, MANIFEST, PANEL_FILES, baseline_text, check_map, parse, raw
 
 def main():
     p = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
@@ -23,7 +23,7 @@ def main():
     p.add_argument('--require-tests', action='store_true', help='业务任务必须提供 test 机器证据，不影响启动任务')
     p.add_argument('--apply', action='store_true', help='预检完成后执行')
     a = p.parse_args()
-    bundle = ROOT / 'scripts/distribution.json'
+    bundle = ROOT / MANIFEST
     if not bundle.is_file():
         raise ValueError('请从干净的模板母版运行初始化，项目副本不可用于派生')
     source = ROOT / ('examples/' + a.profile + '.yaml') if a.profile else a.config or ROOT / 'project.yaml'
@@ -59,7 +59,11 @@ def main():
     if a.apply and project['code'] == 'my-project' and (project['name'] == '我的新项目'):
         raise ValueError('请设置实际项目名称或代号')
     # 只复制发行清单，避免带入工作日志、凭据或用户自行新增的文件。
-    manifest = json.loads(bundle.read_text(encoding='utf-8'))
+    manifest = parse(raw(ROOT, MANIFEST), MANIFEST)
+    check_map(manifest)
+    html = {name for name in manifest if name.lower().endswith(('.html', '.htm'))}
+    if html != set(PANEL_FILES):
+        raise ValueError('面板模板不完整或包含未批准的 HTML 文件，请使用完整发行母版')
     plan = {}
     conflicts = []
     kept = []

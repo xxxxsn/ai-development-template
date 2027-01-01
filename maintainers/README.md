@@ -6,11 +6,11 @@
 
 | 文件 | 如何维护 | 何时检查 |
 | --- | --- | --- |
-| [README.md](../README.md) | 编辑中文原稿，首行写 `# AI 通用开发模板 v2.2.0`，版本按实际发布更新 | 教程、链接、示例或版本变化时 |
+| [README.md](../README.md) | 编辑中文原稿，首行写 `# AI 通用开发模板 v2.2.1`，版本按实际发布更新 | 教程、链接、示例或版本变化时 |
 | [.github/README.md](../.github/README.md) | 使用同步脚本生成，普通相对链接自动加 `../`，网页链接与文内锚点保留 | 首页改动后 |
 | [scripts/distribution.json](../scripts/distribution.json) | 记录业务初始化会复制的文件及 UTF-8 文本规范化后的 SHA-256 | 所有受管文件变化时 |
 
-母版根目录的英文入口、社区文档、根许可证、维护工具、测试和 GitHub 配置随完整 ZIP 发布。业务项目仅按发行清单初始化。独立许可证副本在 `scripts/LICENSE.md`。只有指定的 `scripts/dashboard.html` 是分发网页。正式项目的会话、任务索引、记忆条目和本机偏好不得作为模板样本打包。
+母版根目录的英文入口、社区文档、根许可证、维护工具、测试和 GitHub 配置随完整 ZIP 发布。业务项目仅按发行清单初始化。独立许可证副本在 `scripts/LICENSE.md`。面板只分发三份指定模板，分别为 `scripts/dashboard.html`、`scripts/prompt_center.html`、`scripts/product_panel.html`。其他 HTML、原型、导出快照和私人备份不应进入初始化清单。正式项目的会话、任务索引、记忆条目和本机偏好不得作为模板样本打包。
 
 同步脚本检查常规 Markdown 内联链接。适合把文件名写成使用正斜杠的相对路径，避免目标中出现未转义的括号。脚本不会访问外部网址，也不检查网页状态、标题锚点和 HTML 标签。新增仅存在于仓库的资料时，中文原稿尽量使用仓库完整链接，确保读者从业务项目中的副本也可以到达。
 
@@ -41,14 +41,31 @@ python -B maintainers/sync_readmes.py
 
 如果只是某次写入意外中断，先查看中文原稿、镜像和清单的实际差异，再重新运行只读检查。两份输出逐文件写入，不能假定它们同时成功。最后在 Git 中检查真实差异，不要把生成文件的变化当作业务内容审阅完毕。
 
+### 核对 HTML 和提示词的分发范围
+
+1. 在 `maintainers/sync_readmes.py` 中核对 `expected()` 的三个指定 HTML 路径。面板由模板组合而成，两份模块片段应与主模板一起维护，不能只替换成品离线面板。保持指定文件名单，避免使用 `*.html` 模式收录目录下的业务原型。
+2. `scripts/upgrade.py` 的 `PANEL_FILES` 同时用于初始化、受管范围和升级时必需文件检查。两套名单要一致。通过 `scripts/init-project.py` 在隔离目录演练，确保复制的只有这三份 HTML，基线包含其分发摘要。更新 `scripts/scan.py` 的模板排除项，防止统计成业务页面。
+3. 核对 `prompts/` 下的 40 个编号场景、索引、`scripts/prompt_catalog.json` 和命令行来源。在生成项目而非母版中试用 `prompt list`、`prompt show 03` 和 `prompt show 40`，同时检查面板中工具选择和任务依据。试用数据保存在临时浏览器配置或仓库以外的测试目录。
+4. 发布 ZIP 包含当前 Git 提交的全部归档内容。初始化清单只限定生成业务项目时复制的文件。即使私人 HTML 没进初始化清单，一旦被提交仍可能进入 ZIP，请单独审阅 Git 跟踪的文件。
+
+### 为历史版本维护升级摘要
+
+`scripts/upgrade-legacy.json` 中的 2.0.0 是基础受管摘要。2.0.1、2.1.0、2.2.0 分别记录相对 **2.0.0** 新增或变化的摘要，不按小版本顺序串联覆盖。2.0.x 没有独立项目基线。2.1.0 和 2.2.0 已生成 `.ai-template/baseline.json`，会严格校验整份受管映射。增加版本时按以下步骤核实。
+
+1. 从已核实的历史标签获取当时的发行清单和旧版升级规则，识别当时实际生成的受管集合。逐文件使用 UTF-8 和统一换行规则复算摘要，不能从用户的项目副本反推可以覆盖的原版。
+2. 只有旧版受管集合包含全部 2.0.0 基础路径，才能按现有增量结构保存。若曾移除或改名，需要先设计兼容表示、明确保留策略并加入测试。暂不处理的路径不能借机从用户目录中清理掉。
+3. 比较重建映射和旧版实际初始化后的基线，检查路径与摘要都完全一致。即使摘要看起来可信，路径缺失、增加或颠倒版本仍应阻止自动替换。
+4. 在具备本地可信标签的检出目录运行 `python -B -m unittest discover -s tests -p test_upgrade.py -v`。真实升级测试覆盖新建、老项目根接入和独立子目录三种模式。核对历史交接、手写记录、验收证据和任务恢复，再回退并确认内容还原。解压包没有标签时这部分集成测试会明确跳过。
+5. 每个新版本都要独立检查定制文件冲突、缺失基线、同名新文件、回滚后字节一致性、再次预检无变更以及新增模块在已升级的工作区中能够使用。以下发布说明应记录兼容来源和用户需要主动执行的迁移步骤。
+
 ## 三、准备一个明确版本
 
-1. 在 `scripts/upgrade.py` 设置发布常量，例如 `RELEASE = '2.2.0'`。标签对应 `v2.2.0`。应用自身版本、配置结构号和模板发行版本分开维护。
+1. 在 `scripts/upgrade.py` 设置发布常量，例如 `RELEASE = '2.2.1'`。标签对应 `v2.2.1`。应用自身版本、配置结构号和模板发行版本分开维护。
 2. 更新中文首页首行和使用说明，检查英文快速入口、命令行帮助、升级及兼容说明。若支持新的历史基线，保留旧版受管摘要和真实历史标签测试。
 3. 在 [CHANGELOG.md](../CHANGELOG.md) 顶部新增唯一的本版二级标题。正文写本次用户可见变化、迁移建议、旧数据影响、测试范围和已知限制。本版本内的小节使用三级标题。
 
 ```markdown
-## [v2.2.0](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.0) · 2027-01-01 · 版本主题
+## [v2.2.1](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.1) · 2027-01-01 · 版本主题
 
 ### 新增与修正
 
@@ -90,7 +107,7 @@ python -B -m unittest discover -s tests -v
 发布工作流只接受显式的手动事件。普通推送、拉取请求和创建标签都不会自动运行发布流程。工作流文件必须已合入默认分支，仓库须允许 GitHub Actions 运行。
 
 1. 打开 [Actions → 正式发布](https://github.com/xxxxsn/ai-development-template/actions/workflows/release.yml)，选择 **Run workflow**，分支选择 **main**。
-2. 在 `tag` 填写完整标签，例如 `v2.2.0`。先保持 `publish` 不勾选，触发一次只读预检。检查版本、目标提交、四项检查批次和 ZIP 字节数。该次只检查，不会保留公开附件。
+2. 在 `tag` 填写完整标签，例如 `v2.2.1`。先保持 `publish` 不勾选，触发一次只读预检。检查版本、目标提交、四项检查批次和 ZIP 字节数。该次只检查，不会保留公开附件。
 3. 确认预期提交仍是 `main` 最新提交、版本说明正确且已经取得发布授权。再次选择 **Run workflow**，重复填写版本并**勾选 publish**，再触发。正式执行仍会先跑只读任务，写入任务开始后还会重新核对提交、标签、检查和打包内容。
 4. 观察发布日志。脚本先新建指向目标提交的轻量标签，再建草稿，上传完整 ZIP 和校验文件。确认附件名称、大小和上传状态，并在服务端提供摘要时核对摘要。公开前再确认目标提交与标签。成功后版本设为正式版和最新版本。
 5. 从 [Releases](https://github.com/xxxxsn/ai-development-template/releases) 检查标题、正文、链接、目标提交和两份附件。下载并独立验证附件，在一个全新目录解压并演练初始化、恢复和升级预检。
@@ -99,12 +116,12 @@ python -B -m unittest discover -s tests -v
 
 ## 六、复核下载内容
 
-以 v2.2.0 为例，附件名为 `ai-development-template-v2.2.0.zip` 和 `ai-development-template-v2.2.0.zip.sha256`。ZIP 顶层目录为 `ai-development-template-2.2.0/`。压缩包来自目标 Git 提交，仅包含该次导出的仓库文件，不包含本机未跟踪内容。发布前仍须检查提交本身没有私密文件。GitHub 自动生成的源码压缩包与正式附件采用不同打包方式，校验值仅适用于同名正式附件。
+以 v2.2.1 为例，附件名为 `ai-development-template-v2.2.1.zip` 和 `ai-development-template-v2.2.1.zip.sha256`。ZIP 顶层目录为 `ai-development-template-2.2.1/`。压缩包来自目标 Git 提交，仅包含该次导出的仓库文件，不包含本机未跟踪内容。发布前仍须检查提交本身没有私密文件。GitHub 自动生成的源码压缩包与正式附件采用不同打包方式，校验值仅适用于同名正式附件。
 
 将两份附件放到同一目录，然后从此目录运行以下命令。版本变化时替换文件名中的版本号。
 
 ```bash
-python -c "import hashlib,pathlib,sys; p=pathlib.Path('ai-development-template-v2.2.0.zip'); expected=pathlib.Path(str(p)+'.sha256').read_text(encoding='ascii').split()[0]; actual=hashlib.sha256(p.read_bytes()).hexdigest(); print(actual); sys.exit(0 if actual==expected else 1)"
+python -c "import hashlib,pathlib,sys; p=pathlib.Path('ai-development-template-v2.2.1.zip'); expected=pathlib.Path(str(p)+'.sha256').read_text(encoding='ascii').split()[0]; actual=hashlib.sha256(p.read_bytes()).hexdigest(); print(actual); sys.exit(0 if actual==expected else 1)"
 ```
 
 退出码为 0 表示本机计算的摘要与随附摘要相同。若不一致，停止使用该文件，核对下载来源、文件名和版本。摘要只能用于内容比对，不能单独证明发布者身份。

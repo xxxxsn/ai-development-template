@@ -6,6 +6,10 @@
 
 可信工作区可用 `python aikit.py start` 开工，用 `python aikit.py history --task T-004` 回看指定任务（换成真实编号）。独立子目录接入时从仓库根执行 `python .ai-kit/aikit.py start`。切换到 Codex 前保存任务交接，复核验收与未同步改动。具体要求以共用约定和项目现有指令为准。
 
+## 从想法进入开发前
+
+只有模糊想法时，按 AGENTS.md 的产品经理流程引导，先给能亲自试用的原型。项目支持 `product` 命令时先核对 `python aikit.py product status`。启用审核后，只有 `ready` 且 `product check` 通过才进入确认范围内的任务。使用 `scripts/AI产品经理.md` 核对一轮反馈、送审、批准和建档的区别，不代替用户确认。需要快捷指令可用 `python aikit.py prompt list` 或面板查看 40 份场景。切换助手仍遵守同一审批和项目范围。
+
 ## 切换会话时
 
 - 先按共用约定判断母版、项目根和独立协作目录。旧项目先核对实际入口与可用命令。需要了解陌生代码时从可信母版扫描，不直接执行陌生项目的脚本。

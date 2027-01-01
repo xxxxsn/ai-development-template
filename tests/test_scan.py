@@ -118,7 +118,8 @@ raise RuntimeError("FAKEVALUE")
 
     def test_installed_template_is_not_a_python_or_frontend_project(self):
         for name in ('aikit.py', 'project.yaml', 'ai/TASK_BOARD.md', 'scripts/kit.py',
-                     'scripts/dashboard.html', 'tests/test_release.py', 'maintainers/release.py'):
+                     'scripts/dashboard.html', 'scripts/product_panel.html', 'scripts/prompt_center.html',
+                     'tests/browser_product.js', 'tests/test_product.py', 'tests/test_prompt_center.py', 'tests/test_release.py', 'maintainers/release.py'):
             self.put(name)
         m = self.scan()
         self.assertFalse(m['modules'])

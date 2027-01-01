@@ -21,14 +21,15 @@ from kit import ROOT, VERSION, dump, entry, linklike, load, pairs, safe
 BASELINE = '.ai-template/baseline.json'
 LEGACY = 'scripts/upgrade-legacy.json'
 MANIFEST = 'scripts/distribution.json'
-RELEASE = '2.2.0'
+RELEASE = '2.2.1'
+PANEL_FILES = ('scripts/dashboard.html', 'scripts/prompt_center.html', 'scripts/product_panel.html')
 ENTRIES = ('AGENTS.md', 'CLAUDE.md')
 ID = r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}-[0-9a-f]{24}'
 
 
 def managed(name):
     """白名单进一步收窄发行清单，绝不把业务、工作记录或密钥包含在更新里。"""
-    if name in (*ENTRIES, 'aikit.py', '协作手册.md', '验证说明.md', 'scripts/dashboard.html'):
+    if name in (*ENTRIES, 'aikit.py', '协作手册.md', '验证说明.md', *PANEL_FILES):
         return True
     return name != MANIFEST and bool(re.fullmatch(
         r'(scripts/.+\.(py|json|md)|examples/[^/]+\.(yaml|md)|'
@@ -120,17 +121,17 @@ def release_files():
         expect(data is not None and sha(normalized(data)) == digest,
                '母版内容与发行清单不匹配：' + name)
         files[name] = normalized(data)
-    for required in (LEGACY, 'aikit.py', 'scripts/upgrade.py', 'scripts/kit.py'):
+    for required in (LEGACY, 'aikit.py', 'scripts/upgrade.py', 'scripts/kit.py', *PANEL_FILES):
         expect(required in files, '新版母版清单缺少 ' + required)
     return files, baseline_text(manifest).encode()
 
 
 def old_hashes(root, meta, legacy, current):
-    """2.0.1 和 2.1.0 各自相对 2.0.0 保存增量。只信任母版中的发行摘要。"""
+    """每个已知历史版本独立保存相对 2.0.0 的增量。只信任母版中的发行摘要。"""
     obj = parse(legacy, LEGACY)
-    for key in ('2.0.0', '2.0.1', '2.1.0'):
+    previous = ('2.1.0', '2.2.0')
+    for key in ('2.0.0', '2.0.1', *previous):
         check_map(obj.get(key))
-    prior = obj['2.0.0'] | obj['2.1.0']
     if meta is not None:
         try:
             data = parse(meta, BASELINE)
@@ -140,8 +141,8 @@ def old_hashes(root, meta, legacy, current):
                and type(data['format']) is int and data['format'] == 1
                and data['schema'] == VERSION, BASELINE + ' 格式或配置结构号不受支持')
         release = data['release']
-        expect(release in ('2.1.0', RELEASE), '不支持该版本的基线，拒绝降级或改写')
-        known = prior if release == '2.1.0' else current
+        expect(release in (*previous, RELEASE), '不支持该版本的基线，拒绝降级或改写')
+        known = current if release == RELEASE else obj['2.0.0'] | obj[release]
         # 顺序和换行可不同；任何条目的缺失、替换或新增都不能变成授权覆盖的依据。
         expect(data['managed'] == known,
                BASELINE + ' 与对应版本发行摘要不一致，请确认母版并恢复原始基线')

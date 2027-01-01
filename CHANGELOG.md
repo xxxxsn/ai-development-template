@@ -1,5 +1,28 @@
 # 变更记录
 
+## [v2.2.1](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.1) · 2027-01-01 · AI 产品经理与 40 个场景提示词
+
+[中文新手教程](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/README.md) · [产品经理手册](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/AI产品经理.md) · [提示词中心手册](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/AI提示词中心.md) · [升级与回滚](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/升级与回滚.md)
+
+### 从想法开始
+
+在解压后的母版目录运行 `python aikit.py dashboard`，点「AI 产品经理」。可以先选股智控、会议室预约或学习打卡试用，也可以填入自己的产品想法。逐步核对用户、痛点、商业假设、限制和功能优先级，体验可操作草图，收集反馈并保存版本。支持独立 HTML 原型、JSON 方案与工作区备份。
+
+项目副本可使用 `product begin` 启用规划阶段，`product import` 登记一轮方案。仅在用户明确同意本版原型后执行 `product approve`。`product prepare` 建立十份基线资料和 P0 对应的需求、功能、任务及验收工作文档。`product check` 核对文件配对、修订、审批和任务对应关系。重送新版本需要重新确认。
+
+### 日常开发
+
+- 本地工作台扩展至 16 个分区。AI 提示词中心保留原有 18 个场景并增加 22 个场景，支持检索、任务上下文、参数、三档长度、编辑和复制、个人模板及备份。Claude Code、Codex 等助手共用当前项目规则。
+- 终端可用 `python aikit.py prompt list` 和 `python aikit.py prompt show 03 --short`。提交、同步、克隆默认仅提供准备检查。面板不向开发工具自动发送文本。
+- 更新项目入口、中文首页和镜像、英文速读、协作手册、操作说明和回归测试。五步访谈与原型采用本地示例和规则，深入分析按阶段提示词交给用户选择的助手，未内置在线模型。演示数据不能作为真实业务验收证据。
+
+### 兼容与验证
+
+配置结构仍为 `2.0.0`。支持从 v2.0.0、v2.0.1、v2.1.0 和 v2.2.0 创建的工作区预演升级。请在新版母版运行 `python aikit.py upgrade --target ../app --check`，核对范围与冲突后再使用 `--apply`。变更前请备份。保留项目自有首页、工作记录和原始代码。未启用产品流程的旧工程沿用原有行为。
+
+回归覆盖四个历史版本的三种接入方式、预演与回滚、旧项目文件保护、审核版本与内容变化、40 个场景及桌面和窄屏交互。产品审核是协作工具内的流程约束，不提供身份认证，也不能阻止外部编辑器直接修改工作区。正式使用仍需评审设计、验证真实业务并保留证据。
+
+
 ## [v2.2.0](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.0) · 2027-01-01 · 项目记忆、影响分析与多 AI 协作
 
 [新手教程](README.md) · [命令手册](scripts/README.md) · [旧版升级与回滚](scripts/升级与回滚.md) · [交流与建议](https://github.com/xxxxsn/ai-development-template/discussions)

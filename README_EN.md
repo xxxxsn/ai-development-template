@@ -56,7 +56,13 @@ Before leaving, save a handoff with the actual checks, results, unresolved risks
 
 When moving computers, transfer your intended work through your usual reviewed workflow. Include new coordination files and the baseline at `.ai-template/baseline.json`. Keep secrets and local backups private. On the new machine check your branch, expected commit and dependencies, then run `doctor`, `start` and the relevant project tests.
 
-## Explore v2.2 and upgrade safely
+## Turn a rough idea into a reviewed prototype
+
+Run `python aikit.py dashboard` to explore **AI 产品经理** and **AI 提示词中心**. The 40 scenarios are also available through `python aikit.py prompt list` and `python aikit.py prompt show 03 --short`. Use the local planning steps to draft an idea and select first-release features. Download the plan JSON, standalone HTML prototype and a private workspace backup. The panel does not contact a model or execute project code. Paste a stage prompt into your chosen assistant for deeper analysis.
+
+Inside a generated workspace, `python aikit.py product begin --idea "My goal" --apply` enables the optional review flow. Import the paired plan and prototype, review the specific revision with the owner and record only a genuine approval. Preview `product prepare` before writing the planning documents and P0 tasks. Check `product status` and `product check` before development. Existing projects remain inactive unless explicitly opted in. See the [product guide](scripts/AI产品经理.md) and [prompt guide](scripts/AI提示词中心.md).
+
+## Explore v2.2.1 and upgrade safely
 
 Use `python aikit.py COMMAND --help` with `preferences`, `memory`, `scan`, `trace`, `impact`, `dashboard` or `team` for personal settings, durable project notes, repository inventory, traceability, change review, a local dashboard and coordination across tasks.
 

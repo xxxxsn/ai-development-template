@@ -20,6 +20,8 @@ from scan import scan_project
 from doctor import LABELS, git_report, inventory
 from team import assignments, business
 from upgrade import RELEASE
+from product import summary
+from prompt_center import embed, asset
 
 MASK = re.compile(r'(?i)(?:gh[pousr]_|github_pat_|glpat-|sk-|xox[baprs]-)[a-zA-Z0-9_-]{10,}|'
                   r'(?:bearer\s+|(?:password|token|secret|api[_-]?key|密码|密钥|口令)\s*[=:：]\s*)\S+|'
@@ -132,8 +134,11 @@ def model(root):
     sessions = history(root)
     if max(len(sessions), len(pages), len(mem)) > LIMIT:
         warnings.append('目录、会话或记忆条目超过面板采集上限，各类最多展示 300 条，请同时核对原目录。')
+    review = summary(root)
+    if review['status'] not in ('inactive', 'ready'):
+        (errors if review['status'] in ('stale', 'invalid') else warnings).append(review['message'])
     return public({
-        'project': conf['project'], 'stack': conf['technology']['standards'],
+        'product': review, 'project': conf['project'], 'stack': conf['technology']['standards'],
         'switches': {k: v for k, v in {**conf['ai'], **conf['development']}.items() if isinstance(v, bool)},
         'release': RELEASE, 'time': TODAY(), 'focus': focus_id, 'next': next_id, 'tasks': tasks,
         'stats': stats(rows), 'stages': {s: stats([x for x in rows if x[1] == s]) for s in dict.fromkeys(x[1] for x in rows)},
@@ -154,7 +159,9 @@ def render(root, live):
     html = read(ROOT, 'scripts/dashboard.html')
     if html.count('/*AIKIT_PAYLOAD*/') != 1:
         raise ValueError('面板模板不完整')
-    return html.replace('/*AIKIT_PAYLOAD*/', encoded).encode('utf-8')
+    # 只加载本工具随附的 UI。绝不将 --root 下任意原型、脚本或审批正文嵌入工作台。
+    ui = embed() + '\n' + asset('scripts/product_panel.html', 512 * 1024)
+    return html.replace('</body>', ui + '\n</body>').replace('/*AIKIT_PAYLOAD*/', encoded, 1).encode('utf-8')
 
 
 def serve(root, port, open_browser):

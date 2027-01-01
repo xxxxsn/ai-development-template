@@ -8,6 +8,9 @@ from kit import (read, validate, table, grid, focus, clean, commit_files, ensure
 def change(a, assignment=None):
     r = a.root.resolve()
     ensure_workspace(r)
+    if a.state in ('进行中', '待验收', '已完成'):
+        from product import guard
+        guard(r, a.task)
     old = {p: read(r, p) for p in (BOARD, FOCUS, HANDOFF)}
     rows = table(old[BOARD], HEAD)
     row = next((v for v in rows if v[0] == a.task), None)

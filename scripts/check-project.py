@@ -9,6 +9,12 @@ def main():
     p.add_argument('--strict', action='store_true', help='有提醒也返回 1')
     a = p.parse_args()
     errors, warnings, meta = validate(a.root.resolve())
+    from product import summary
+    s = summary(a.root.resolve())
+    if s['status'] in ('invalid', 'stale'):
+        errors.append(s['message'])
+    if s['status'] in ('draft', 'approved'):
+        warnings.append(s['message'])
     result = {'概览': meta, '错误': errors, '提醒': warnings}
     if a.json:
         print(dump(result))

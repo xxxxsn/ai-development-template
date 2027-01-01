@@ -337,6 +337,9 @@ def main():
         raise ValueError("请用独立的 -- 分隔关卡参数与用户授权的验证命令")
     root = args.root.resolve()
     ensure_workspace(root)
+    if args.run:
+        from product import guard
+        guard(root, args.task)
     row, trace, known, expected = context(root, args.task)
     extra = sorted(set(split(args.files))) if args.files else []
     runs = []

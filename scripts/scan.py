@@ -195,12 +195,14 @@ def source_files(root, info, stats):
                         (own and (rel in {'aikit.py', 'ai', 'prompts', 'templates', 'rules', 'examples',
                                           'maintainers/release.py', 'maintainers/sync_readmes.py',
                                           'tests/browser_dashboard.py', 'demo/create.py', 'demo/test_demo.py',
-                                          'scripts/dashboard.html'} or
+                                          'scripts/dashboard.html', 'scripts/prompt_center.html',
+                                          'scripts/product_panel.html', 'tests/browser_product.js'} or
                                   (folder == root / 'scripts' and file.endswith('.py')) or
                                   (folder == root / 'tests' and file.startswith('test_') and
                                    file[5:-3] in {'cli', 'doctor', 'quality', 'upgrade', 'workflow', 'scan',
                                                   'dashboard', 'context', 'automation', 'history', 'impact', 'team',
-                                                  'knowledge', 'preferences', 'trace', 'memory', 'p1', 'release'})))):
+                                                  'knowledge', 'preferences', 'trace', 'memory', 'p1', 'release',
+                                                  'product', 'prompt_center'})))):
                     stats['excluded'] += 1
                     continue
                 if path.is_dir():

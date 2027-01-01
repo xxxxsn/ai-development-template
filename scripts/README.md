@@ -8,6 +8,8 @@
 
 | 统一命令 | 对应脚本或组合操作 | 详细说明 |
 |---|---|---|
+| `product` | `product.py` | [访谈、原型、审核、生成资料、放行及重新评审](AI产品经理.md) |
+| `prompt` | `prompt_center.py` | [检索 40 个场景、原文和个人模板](AI提示词中心.md) |
 | `init`、`feature` | `init-project.py`、`add-feature.py` | 创建工作区或在工作区登记需求 |
 | `task`、`handoff` | `update-task.py`、`save-handoff.py` | 状态变更、保存现场会更新本任务恢复索引 |
 | `status`、`check` | `check-progress.py`、`check-project.py` | 支持 `--json`。只有后者接受 `--strict` |
@@ -35,6 +37,20 @@
 | save-handoff.py | 预览会话内容 | --apply 保存唯一会话并更新交接现场区、任务索引 |
 
 kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的文件白名单及校验值，不随项目派生。所有入口支持 --help。验证通过通常返回 0；结构检查发现错误、严格模式发现提醒或进度检查拒绝统计返回 1；参数、文件、配置格式或写操作预检失败通常返回 2。错误时同时查看标准输出和标准错误。CI 使用退出码，不能只看是否生成了 JSON。
+
+### 产品阶段的读写范围
+
+| 命令或入口 | 默认结果 | 何时写入 |
+|---|---|---|
+| `prompt list --query 验收`、`prompt show 32` | 控制台输出，不调用模型 | 始终只读。个人模板和偏好由浏览器另行保管 |
+| `product status --json` | 给出审核状态、版本和任务映射 | 始终只读。索引损坏、审批失效返回非零 |
+| `product check` | 未启用的旧工程按原流程通过，启用后需要 ready | 只读。未放行或资料不一致返回非零 |
+| `product begin --idea "一句话"` | 预演启动规划 | `--apply` 新建 `ai/product.json`，进入待审 |
+| `product import --plan product-plan.json --prototype product-prototype.html` | 验证结构、配对和功能范围 | `--apply` 增加新版本和评审材料，旧版不能代替本次批准 |
+| `product approve --revision 1 --reviewer 产品负责人 --confirm 确认原型` | 核对当前版本 | 用户已明确确认后才用 `--apply` 保存审批记录 |
+| `product prepare --revision 1` | 预览十份基线资料、P0 工作文件和三张项目表 | `--apply` 批量建立，冲突停止，保留原有项目进度 |
+
+`product` 的受管位置在协作根中。进入旁挂的 `.ai-kit` 或在业务根调用 `python .ai-kit/aikit.py`。`dashboard` 依旧只读，页面生成的草案和备份须手动下载。命令行确认绑定文件摘要与版本，不提供身份认证。若需要强制团队审批，请同时使用既有的仓库权限与代码评审措施。
 
 ### 新命令的读写范围
 

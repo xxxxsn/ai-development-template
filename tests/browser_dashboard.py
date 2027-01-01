@@ -1,4 +1,5 @@
 """在已安装 Chrome 的环境复现桌面及窄屏交互。仅打开本脚本新建的临时 HTML。"""
+import re
 import shutil
 import subprocess
 import sys
@@ -10,7 +11,7 @@ PROBE = r"""
 <script>
 try {
   function assertOK(ok, label) { if (!ok) throw new Error(label) }
-  assertOK(document.querySelectorAll('#nav a').length===14,'导航数量');
+  assertOK(document.querySelectorAll('#nav a').length===16,'导航数量');
   assertOK((innerWidth<=760)===MOBILE_VIEW,'窗口宽度 ' + innerWidth);
   if(MOBILE_VIEW) {
     $('menu').click();
@@ -40,7 +41,9 @@ try {
   $('close').click();
   $('refresh').click();
   assertOK(!$('detail').open && !$('filter').value && $('view').querySelectorAll('[data-task]').length===4,'离线重置');
-  document.body.textContent='UI-PASS-14';
+  /*PROMPT_PROBE*/
+  /*PRODUCT_PROBE*/
+  document.body.textContent='UI-PASS-16';
 } catch(err) {
   document.body.textContent='UI-FAIL '+String(err);
 }
@@ -73,15 +76,20 @@ def main():
         document = fixture(folder)
         probe = folder / 'probe.html'
         for size, mobile in [('1440,900', 'false'), ('390,844', 'true')]:
-            body = document.replace('</body>', PROBE.replace('MOBILE_VIEW', mobile))
+            from test_prompt_center import BROWSER_PROBE
+            pm = (ROOT / 'tests/browser_product.js').read_text(encoding='utf-8')
+            checks = PROBE.replace('MOBILE_VIEW', mobile).replace('/*PROMPT_PROBE*/', BROWSER_PROBE)
+            checks = checks.replace('/*PRODUCT_PROBE*/', pm).replace('</script>', '<\\/script>')
+            checks = checks.rsplit('<\\/script>', 1)[0] + '</script>\n</body>'
+            body = document.rsplit('</body>', 1)[0] + checks + '</html>'
             probe.write_text(body, encoding='utf-8')
             result = subprocess.run([browser, '--headless', '--disable-gpu', '--disable-background-networking',
                                      '--no-first-run', '--user-data-dir=' + str(folder / mobile),
                                      '--window-size=' + size, '--dump-dom', probe.as_uri()],
                                     capture_output=True, encoding='utf-8', errors='replace', timeout=60)
-            if result.returncode or '<body>UI-PASS-14' not in result.stdout:
+            if result.returncode or not re.search(r'<body[^>]*>UI-PASS-16\s*</body>', result.stdout):
                 raise SystemExit(size + ' 交互检查失败 ' + result.stdout[-300:] + result.stderr[-500:])
-            print(size, '14 个分区、导航、检索、筛选、详情、离线重置与宽度检查通过')
+            print(size, '16 个分区、产品规划、40 个场景、导航、检索、筛选、详情、离线重置与宽度检查通过')
 
 
 if __name__ == '__main__':

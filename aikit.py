@@ -16,6 +16,7 @@ except ImportError as err:
     sys.exit(2)
 
 ROUTES = {
+    'product': 'product', 'prompt': 'prompt_center',
     'check': 'check-project', 'status': 'check-progress', 'feature': 'add-feature',
     'task': 'update-task', 'handoff': 'save-handoff', 'context': 'generate-context',
     'scan': 'scan', 'memory': 'knowledge', 'team': 'team', 'dashboard': 'dashboard',
@@ -43,6 +44,8 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
        verify     显式运行本地验证，记录结果和关联文件快照
        handoff    预演或保存交接记录
        finish     收工核对，可同时保存本次交接
+规划   product      需求访谈、原型版本、用户确认及开发资料，先用 product status
+       prompt       40 个场景，用 prompt list 或 prompt show 03
 增强   preferences  管理本机偏好或向项目导入可共享字段
        memory       建立、追加、检索六类长期记忆
        scan         静态扫描当前或外部项目，可在接入前使用
@@ -179,7 +182,8 @@ def main():
                 'history': '查看任务历史', 'help': '全部命令与用法',
                 'scan': '扫描本地项目', 'trace': '查看需求链路', 'impact': '分析当前 Git 变更',
                 'preferences': '查看本机偏好', 'memory': '长期记忆', 'dashboard': '打开项目面板',
-                'team': '查看协作分工'})
+                'team': '查看协作分工', 'product': 'AI 产品经理 · 查看审核状态',
+                'prompt': 'AI 提示词中心 · 查看场景'})
             if not which:
                 return 0
             args = [which]
@@ -200,6 +204,8 @@ def main():
             return run('impact', [name, *rest])
         if name in ('preferences', 'prefs'):
             return run('knowledge', ['preferences', *rest])
+        if name == 'prompt' and not rest:
+            rest = ['list']
         if name in ROUTES:
             return run(ROUTES[name], rest)
         raise ValueError('未知命令 ' + name + '，运行 python aikit.py --help 查看用法。')

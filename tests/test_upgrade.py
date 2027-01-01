@@ -17,6 +17,7 @@ MANIFEST = 'scripts/distribution.json'
 META = '.ai-template/baseline.json'
 LEGACY = 'scripts/upgrade-legacy.json'
 KIT = 'scripts/kit.py'
+PANELS = ('scripts/dashboard.html', 'scripts/prompt_center.html', 'scripts/product_panel.html')
 
 
 def snapshot(root):
@@ -47,7 +48,7 @@ class UpgradeTests(unittest.TestCase):
             shutil.copyfile(ROOT / name, dest)
         for f in (ROOT / 'scripts').rglob('*'):
             if f != ROOT / MANIFEST and f.is_file() and (
-                    f.suffix in ('.py', '.md', '.json') or f.name == 'dashboard.html'):
+                    f.suffix in ('.py', '.md', '.json') or f.relative_to(ROOT).as_posix() in PANELS):
                 dest = self.new / f.relative_to(ROOT)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, dest)
@@ -79,11 +80,11 @@ class UpgradeTests(unittest.TestCase):
         # 无 Git 的解压版也能测试升级。用隔离副本构造一对匹配的发行基线，
         # 不复用工作区声明作为正式发行依据。另有独立测试直接使用真实历史标签。
         meta = json.loads((root / META).read_text(encoding='utf-8'))
-        self.assertEqual(meta['release'], '2.2.0')
-        meta['release'] = '2.1.0'
+        self.assertEqual(meta['release'], '2.2.1')
+        meta['release'] = '2.2.0'
         (root / META).write_text(json.dumps(meta), encoding='utf-8')
         versions = json.loads((self.new / LEGACY).read_text(encoding='utf-8'))
-        versions['2.1.0'] = {k: v for k, v in meta['managed'].items()
+        versions['2.2.0'] = {k: v for k, v in meta['managed'].items()
                              if versions['2.0.0'].get(k) != v}
         (self.new / LEGACY).write_text(json.dumps(versions), encoding='utf-8')
         with (self.new / KIT).open('a', encoding='utf-8') as fp:
@@ -156,12 +157,13 @@ class UpgradeTests(unittest.TestCase):
         path = self.app / META
         expected = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(expected['schema'], '2.0.0')
-        self.assertEqual(expected['release'], '2.2.0')
+        self.assertEqual(expected['release'], '2.2.1')
         self.assertIn('无需变更', self.cmd('--apply'))
         # 确保即使伪造的摘要与定制文件一致，也不能把它当作发行版覆盖。
         (self.app / KIT).write_bytes(b'# local changes')
         altered = {**expected['managed'], KIT: hashlib.sha256(b'# local changes').hexdigest()}
         for case in [None, '损坏', '{}', {'release': '2.3.0'}, {'release': '2.0.1'},
+                     {'release': '2.2.0'}, {'release': '2.1.0'}, {'release': []},
                      {'schema': '9'}, {'format': True}, {'managed': altered},
                      {'managed': {KIT: expected['managed'][KIT]}}, {'unknown': True}]:
             with self.subTest(case=str(case)[:40]):
@@ -175,6 +177,26 @@ class UpgradeTests(unittest.TestCase):
                 self.cmd('--apply', code=2)
                 self.assertEqual(before, snapshot(self.app))
         self.assertFalse(list(self.home.iterdir()))
+
+    def test_missing_templates_and_unapproved_html(self):
+        listing = self.new / MANIFEST
+        original = json.loads(listing.read_text(encoding='utf-8'))
+        self.init()
+        before = snapshot(self.app)
+        for missing in PANELS:
+            reduced = {k: v for k, v in original.items() if k != missing}
+            listing.write_text(json.dumps(reduced), encoding='utf-8')
+            self.assertIn('清单缺少', self.cmd('--apply', code=2))
+            self.assertEqual(snapshot(self.app), before)
+            self.assertIn('面板模板不完整', self.cmd('--mode', 'adopt', script='init-project', code=2))
+        listing.write_text(json.dumps({**original, 'scripts/private.HTML': '1' * 64}), encoding='utf-8')
+        self.assertIn('未批准的 HTML', self.cmd('--mode', 'adopt', script='init-project', code=2))
+        duplicate = '{"scripts/dashboard.html": "1",' + json.dumps(original)[1:]
+        for malformed in ('[]', duplicate, json.dumps({**original, KIT.upper(): original[KIT]})):
+            listing.write_text(malformed, encoding='utf-8')
+            self.cmd('--mode', 'adopt', script='init-project', code=2)
+            self.cmd('--apply', code=2)
+        self.assertEqual(snapshot(self.app), before)
 
     def test_scope_of_update(self):
         root = self.prepare()
@@ -317,18 +339,25 @@ upgrade.entry(upgrade.main)
                 root = self.app / '.ai-kit' if mode == 'sidecar' else self.app
                 self.assertTrue((root / META).is_file())
                 self.assertTrue((root / 'aikit.py').is_file())
+                entry = str(root / 'aikit.py')
+                self.assertEqual(json.loads(self.invoke([entry, 'product', 'status', '--json']))['status'],
+                                 'inactive')
+                self.assertIn('最终交付审计', self.invoke([entry, 'prompt', 'show', '40', '--short']))
                 self.cmd('--rollback', ident, '--apply')
                 self.assertEqual(before, snapshot(self.app))
 
     def test_v210_real_handoff_evidence_and_resume(self):
-        old = self.from_tag('v2.1.0')
-        page = self.new / 'scripts/dashboard.html'
-        if not page.exists():
-            page.write_text('<title>测试工具页面</title>', encoding='utf-8')
-            refresh(self.new)
+        self.verify_real_workspace('2.1.0')
+
+    def test_v220_real_handoff_evidence_and_resume(self):
+        self.verify_real_workspace('2.2.0')
+
+    def verify_real_workspace(self, version):
+        tag = 'v' + version
+        old = self.from_tag(tag)
         for mode in ('new', 'adopt', 'sidecar'):
             with self.subTest(mode=mode):
-                self.app = self.base / ('v210-' + mode)
+                self.app = self.base / (tag + '-' + mode)
                 if mode != 'new':
                     self.app.mkdir()
                     (self.app / 'AGENTS.md').write_text('保留项目原指令', encoding='utf-8')
@@ -336,7 +365,7 @@ upgrade.entry(upgrade.main)
                 root = self.app / '.ai-kit' if mode == 'sidecar' else self.app
                 def cli(*args):
                     return self.invoke([str(root / 'aikit.py'), *args])
-                self.assertIn('v2.1.0', cli('--version'))
+                self.assertIn(tag, cli('--version'))
                 # 用旧版工具真实执行一次 unittest，关联已完成任务、进行中任务和交接索引。
                 suite = self.app / 'demo_tests'
                 suite.mkdir()
@@ -364,6 +393,11 @@ upgrade.entry(upgrade.main)
                 local = root / 'ai/memory/手写记录.md'
                 local.parent.mkdir(exist_ok=True)
                 local.write_text('保留已有手写记录', encoding='utf-8')
+                custom = root / 'prompts/05-Bug修复.md'
+                if version == '2.2.0':
+                    # 这个场景的发行文本保持不变。验证既有定制被保留且不会进入离线快照。
+                    with custom.open('a', encoding='utf-8') as fp:
+                        fp.write('\n仅此项目的私有处理规则\n')
                 cli('check')
 
                 def project_files():
@@ -375,22 +409,54 @@ upgrade.entry(upgrade.main)
                 self.assertIn('ai/tasks/T-002/RESUME.md', preserved)
                 self.assertIn(proof, preserved)
                 before = snapshot(self.app)
-                self.assertIn('2.1.0 → 2.2.0', self.cmd('--check'))
+                self.assertIn(version + ' → 2.2.1', self.cmd('--check'))
                 self.assertEqual(before, snapshot(self.app))
                 ident = self.apply()
-                self.assertIn('v2.2.0', cli('--version'))
-                self.assertEqual((root / 'scripts/dashboard.html').read_bytes(),
-                                 page.read_text(encoding='utf-8-sig').encode())
+                self.assertIn('v2.2.1', cli('--version'))
+                for name in PANELS:
+                    self.assertEqual((root / name).read_bytes(),
+                                     (self.new / name).read_text(encoding='utf-8-sig').encode())
+                # 正在进行的旧业务无需补做原型审批。各入口必须来自升级后的工作区。
+                self.assertEqual(json.loads(cli('product', 'status', '--json'))['status'], 'inactive')
+                cli('product', 'check')
+                self.assertFalse((root / 'ai/product.json').exists())
+                self.assertIn('最终交付审计', cli('prompt', 'list'))
+                self.assertIn('继续开发', cli('prompt', 'show', '03'))
+                panel = self.base / (tag + '-' + mode + '.html')
+                cli('dashboard', '--output', str(panel))
+                markup = panel.read_text(encoding='utf-8')
+                self.assertIn('提示词中心', markup)
+                self.assertIn('产品经理', markup)
+                if version == '2.2.0':
+                    self.assertIn('仅此项目的私有处理规则', custom.read_text(encoding='utf-8'))
+                    self.assertNotIn('仅此项目的私有处理规则', markup)
                 self.assertEqual(json.loads((root / META).read_text(encoding='utf-8'))['release'],
-                                 '2.2.0')
+                                 '2.2.1')
                 cli('check')
                 self.assertIn('继续旧任务的范围核对', cli('context', '--task', 'T-002'))
                 self.assertIn('无需变更', self.cmd('--check'))
                 self.assertEqual(project_files(), preserved)
                 self.cmd('--rollback', ident, '--apply')
                 self.assertEqual(before, snapshot(self.app))
-                self.assertIn('v2.1.0', cli('--version'))
+                self.assertIn(tag, cli('--version'))
                 cli('check')
+
+    def test_v220_prompt_collision_and_genuine_baseline(self):
+        self.init('new', self.from_tag('v2.2.0'))
+        meta = self.app / META
+        orig = json.loads(meta.read_bytes())
+        historical = json.loads((self.new / LEGACY).read_bytes())
+        self.assertEqual(orig['managed'], historical['2.0.0'] | historical['2.2.0'])
+        name = 'scripts/prompt_center.html'
+        (self.app / name).write_bytes(b'personal template')
+        before = snapshot(self.app)
+        self.assertIn(name, self.cmd('--apply', code=1))
+        self.assertEqual(before, snapshot(self.app))
+        orig['managed'][name] = hashlib.sha256(b'personal template').hexdigest()
+        meta.write_text(json.dumps(orig), encoding='utf-8')
+        self.cmd('--apply', code=2)
+        self.assertEqual((self.app / name).read_bytes(), b'personal template')
+        self.assertFalse(list(self.home.iterdir()))
 
     def test_v210_genuine_baseline_and_conflict(self):
         self.init('new', self.from_tag('v2.1.0'))
