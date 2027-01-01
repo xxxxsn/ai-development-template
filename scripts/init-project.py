@@ -5,22 +5,27 @@ import argparse, json, os
 from pathlib import Path
 from kit import ROOT, split, entry, config, parse_config, safe, linklike, read, dump, validate
 import hashlib
+from upgrade import baseline_text, BASELINE
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--config', type=Path, default=ROOT / 'project.yaml', help='项目配置路径')
+    p = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
+    source = p.add_mutually_exclusive_group()
+    source.add_argument('--config', type=Path, help='项目配置路径，默认使用母版 project.yaml')
+    source.add_argument('--profile', choices=['meeting-room', 'inventory-service', 'operations-ui', 'android-notes', 'text-reader'], help='使用一套内置示例')
     p.add_argument('--target', type=Path, required=True, help='目标目录，必须位于本模板目录外')
     p.add_argument('--mode', choices=['new', 'adopt', 'sidecar'], default='new', help='新建、接入、独立子目录')
     p.add_argument('--name', help='覆盖配置内的名称')
     p.add_argument('--code', help='覆盖配置内的项目代号')
     p.add_argument('--description', help='覆盖项目描述')
     p.add_argument('--stack', help='用英文逗号分隔的技术规范，覆盖配置')
+    p.add_argument('--require-tests', action='store_true', help='业务任务必须提供 test 机器证据，不影响启动任务')
     p.add_argument('--apply', action='store_true', help='预检完成后执行')
     a = p.parse_args()
     bundle = ROOT / 'scripts/distribution.json'
     if not bundle.is_file():
         raise ValueError('请从干净的模板母版运行初始化，项目副本不可用于派生')
-    info = config(parse_config(a.config))
+    source = ROOT / ('examples/' + a.profile + '.yaml') if a.profile else a.config or ROOT / 'project.yaml'
+    info = config(parse_config(source))
     project = info['project']
     for k in ('name', 'code', 'description'):
         if getattr(a, k) is not None:
@@ -59,7 +64,7 @@ def main():
         if path == 'ai/PROJECT_CONTEXT.md':
             text += f"\n## 初始化输入\n\n名称：{project['name']}\n\n代号：{project['code']}\n\n目标：{project['description']}\n\n技术说明：{info['technology']['notes']}\n\n接入方式：{a.mode}。技术和开关的当前值以 project.yaml 为准。\n"
         if path == 'README.md':
-            text = f"# {project['name']} · 开发入口\n\n{project['description']}\n\n本目录是已生成的项目工作区。跳过母版初始化，先读 AGENTS.md，执行检查并开始 T-001。底下保留通用指南。\n\n" + text
+            text = f"# {project['name']} · 开发入口\n\n{project['description']}\n\n本目录是已生成的项目工作区。跳过母版初始化，先读 AGENTS.md，运行 `python aikit.py start` 恢复任务。首次运行从 T-001 开始。底下保留通用指南。\n\n" + text
         dest = safe(target, path)
         if a.mode == 'adopt' and (path in ('.env.example', '.editorconfig', '.gitignore') or (dest.exists() and path in ('README.md', 'AGENTS.md', 'CLAUDE.md', 'CHANGELOG.md'))):
             kept.append(path)
@@ -71,6 +76,15 @@ def main():
         if any((x.exists() and (not x.is_dir()) for x in dest.parents)):
             conflicts.append(path + ' 上级不是目录')
         plan[path] = text
+    if a.require_tests:
+        policy = 'ai/quality.json'
+        if safe(target, policy).exists() or policy in plan:
+            conflicts.append(policy)
+        plan[policy] = dump({'business': ['test']}) + '\n'
+    dest = safe(target, BASELINE)
+    if dest.exists() or any(x.exists() and not x.is_dir() for x in dest.parents):
+        conflicts.append(BASELINE)
+    plan[BASELINE] = baseline_text(manifest)
     if conflicts:
         raise ValueError('同名冲突，未写入。可改为 sidecar：' + ', '.join(conflicts[:15]))
     print(f"项目 {project['name']}   目标 {target}   模式 {a.mode}   计划新增 {len(plan)} 文件")

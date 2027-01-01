@@ -2,6 +2,7 @@
 import sys
 sys.dont_write_bytecode = True
 import re
+from memory import remember
 from kit import cli, entry, read, validate, table, grid, focus, clean, commit_files, ensure_workspace, replace_grid, TODAY, BOARD, HEAD, FOCUS, HANDOFF, STATES
 
 def main():
@@ -46,6 +47,7 @@ def main():
         if text.count('<!-- ACTION -->') != 1 or text.count('<!-- DONE -->') != 1:
             raise ValueError('缺少 ACTION / DONE 标记：' + path)
         edits[path] = text.split('<!-- ACTION -->')[0] + '<!-- ACTION -->\n' + detail + '\n<!-- DONE -->' + text.split('<!-- DONE -->')[1]
+    remember(r, edits, old, a.task, a.next)
     errors, _, _ = validate(r, edits)
     if errors:
         raise ValueError('；'.join(errors))

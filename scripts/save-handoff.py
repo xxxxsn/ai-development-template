@@ -3,6 +3,8 @@ import sys
 sys.dont_write_bytecode = True
 from kit import cli, entry, read, validate, table, safe, split, clean, commit_files, ensure_workspace, TODAY, MISSING, BOARD, HEAD, HANDOFF
 import uuid
+from kit import invalid_pass
+from memory import remember
 
 def main():
     p = cli(__doc__)
@@ -26,6 +28,8 @@ def main():
             clean(v, name, 1000)
             if name in ('result', 'check', 'summary', 'next') and v.strip() in MISSING:
                 raise ValueError('不接受占位：' + name)
+    if a.verdict == '通过' and invalid_pass(a.check, a.result):
+        raise ValueError('通过记录含矛盾结果、未执行或占位符')
     if a.verdict == '通过' and (any((t.startswith('未执行') or len(t.strip()) < 2 for t in (a.result, a.check))) or any(('〈' in t for t in (a.result, a.check, a.summary)))):
         raise ValueError('未执行、占位或过短的证据不能写为通过')
     for path in split(a.files):
@@ -64,7 +68,10 @@ def main():
     updated = current.split('<!-- SESSION -->')[0] + '<!-- SESSION -->\n' + msg + '\n<!-- ENDSESSION -->' + current.split('<!-- ENDSESSION -->')[1]
     print(body)
     if a.apply:
-        commit_files(r, {name: body, HANDOFF: updated}, {name: None, HANDOFF: current})
+        edits = {name: body, HANDOFF: updated}
+        old = {name: None, HANDOFF: current}
+        remember(r, edits, old, a.task, a.next, name)
+        commit_files(r, edits, old)
         print('记录路径：' + name + '\n未更改任务状态；仅在全部验收通过后用 update-task.py 关联证据。')
     else:
         print('仅预览，添加 --apply 写入。')

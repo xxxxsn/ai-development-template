@@ -32,13 +32,22 @@ def TODAY():
 def entry(fn):
     try:
         sys.exit(fn() or 0)
-    except (ValueError, KeyError, OSError, RecursionError) as exc:
+    except (ValueError, KeyError, OSError, RecursionError, ImportError) as exc:
         print('未完成：' + str(exc), file=sys.stderr)
         sys.exit(2)
 
+def workspace(folder):
+    root = Path(folder).resolve()
+    if root.name != '.ai-kit' and safe(root, '.ai-kit/' + BOARD).is_file():
+        if safe(root, BOARD).is_file():
+            raise ValueError('发现两套协作看板，请明确指定要操作的协作目录')
+        return root / '.ai-kit'
+    return root
+
+
 def cli(label):
-    p = argparse.ArgumentParser(description=label)
-    p.add_argument('--root', type=Path, default=ROOT, help='协作根目录，默认脚本目录上一级')
+    p = argparse.ArgumentParser(allow_abbrev=False, description=label)
+    p.add_argument('--root', type=workspace, default=ROOT, help='协作根或独立子目录所在的业务根，默认脚本目录上一级')
     return p
 
 def dump(obj):
@@ -174,6 +183,17 @@ def focus(raw):
 
 
 # 校验当前关系图，不根据行序推断进度或历史状态。
+def invalid_pass(method, result):
+    """只拦截明确矛盾或留空，不能替代审核人判断覆盖范围。"""
+    for v in (method.strip(), result.strip()):
+        if v in MISSING or len(v) < 2 or re.search(
+                r'〈[^〉]*〉|【(?:待填|待补|请填|替换|实际|填写|命令|结果)[^】]*】|^(?:未执行|未测试|未运行|未通过|失败|阻塞|未验证|TODO\b)', v, re.I):
+            return True
+    return bool(re.search(r'^(?:fail(?:ed)?|failure|error)\b|(?<!\d)[1-9][0-9]*\s*(?:failed\b|(?:项|个)?失败)|'
+                          r'(?:测试|构建|检查|验收)(?:结果[:：])?(?:失败|未通过)|'
+                          r'(?:退出码|exit\s*code|failures?|errors?|失败数)\s*[:：=]?\s*-?[1-9]', result, re.I))
+
+
 def check_board(root, rows):
     errors = []
     tasks = {v[0]: v for v in rows}
@@ -208,6 +228,12 @@ def check_board(root, rows):
                 body = read(root, ev)
                 if not all((re.search('(?<![\\w-])' + re.escape(x) + '(?![\\w-])', body) for x in [k, *split(qa)])) or not all((re.search(p, body, re.M) for p in ['^验收结论：通过$', '^验证方式：\\S.+', '^实际结果：\\S.+'])):
                     errors.append(k + ' 证据缺少任务号、验收号、验证方式、实际结果或通过结论')
+                else:
+                    verdicts = re.findall(r'^验收结论：(.+)$', body, re.M)
+                    if verdicts != ['通过'] or invalid_pass(
+                            re.search(r'^验证方式：(.+)$', body, re.M)[1],
+                            re.search(r'^实际结果：(.+)$', body, re.M)[1]):
+                        errors.append(k + ' 通过记录含矛盾结果、未执行或占位符')
     # 逐轮移除没有剩余前置的节点，余下的为依赖环及受影响节点。
     pending = {k: set(split(x[3])) & set(tasks) for k, x in tasks.items()}
     while pending:
@@ -278,7 +304,10 @@ def validate(root, overrides=None):
 
     def current(p):
         return overrides[p] if p in overrides else read(root, p)
-    for path in REQUIRED + ['standards/' + s + '/README.md' for s in data['technology']['standards']]:
+    additional = []
+    if (root / 'aikit.py').exists() or (root / '.ai-template/baseline.json').exists() or (root / 'scripts/memory.py').exists():
+        additional = ['aikit.py', 'scripts/memory.py', 'scripts/quality.py', 'scripts/doctor.py', 'scripts/upgrade.py']
+    for path in REQUIRED + additional + ['standards/' + s + '/README.md' for s in data['technology']['standards']]:
         if not safe(root, path).is_file():
             errors.append('缺文件 ' + path)
     if errors:
@@ -367,4 +396,6 @@ def validate(root, overrides=None):
         warnings.append('存在旧项目合并建议，请核对 .ai-template/merge')
     if (root / 'AGENTS.override.md').is_file():
         warnings.append('发现覆盖入口，核对 AGENTS.override.md 的实际生效规则')
+    from quality import audit_quality
+    audit_quality(root, rows, tr, known, errors, warnings)
     return (errors, warnings, {'项目': data['project']['name'], '焦点': fcur, '任务数': len(rows), '登记数': len(known), '追踪行': len(tr)})

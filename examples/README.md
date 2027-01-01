@@ -10,13 +10,15 @@
 | android-notes.yaml | 离线 Android 应用 | 是 | 否 |
 | text-reader.yaml | 无网络的 Python 命令行工具 | 否 | 否 |
 
+在新版母版中，`python aikit.py init --profile meeting-room --target ../room-app` 可以直接选示例，其余配置使用表中去掉 `.yaml` 后的文件名。预演无误后加 `--apply`。长期复用的个人偏好可单独复制到母版外，用 `--config` 指定，不用每次重复讲技术选型。`--require-tests` 另行生成验收策略，不在 project.yaml 增加未知字段。
+
 ## 1. 配置字段
 
 project.yaml 采用 YAML 1.2 支持的 JSON 形式。复制到自己控制的目录，更新值并保留双引号、布尔值和键名。以下按对象解释全部字段。默认解析器拒绝重复字段和未知字段，避免拼写错误悄悄失效。
 
 | 对象与字段 | 含义与实际生效方式 |
 |---|---|
-| template_version | 配置结构版本。v2.0.1 正式版沿用 `2.0.0` 格式，初始化时会校验，请保留样例中的值 |
+| template_version | 配置结构版本。v2.1.0 正式版沿用 `2.0.0` 格式，初始化时会校验，请保留样例中的值 |
 | project.name、code | 人类可读名与短代号。代号以小写字母起始，最长63个字符，后续仅用小写字母、数字和短横线 |
 | project.description | 一句话包含目标用户、动作和成功条件，禁止真实账号与密钥 |
 | project.version、language | 应用版本及主要语言。作为元数据，由团队和 AI 维护 |

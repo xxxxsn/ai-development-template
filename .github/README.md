@@ -1,4 +1,4 @@
-# AI 通用开发模板 v2.0.1
+# AI 通用开发模板 v2.1.0
 
 **换个窗口、换台电脑，或从 Claude Code 切换到 Codex，怎样接着上次的进度开发？** 把需求、关键决定、代码位置和测试结果保存在项目里，让下一次会话读得到。
 
@@ -12,6 +12,7 @@
 
 | 现在想做什么 | 直接从这里开始 |
 | --- | --- |
+| 已经使用 v2.0.0 或 v2.0.1 | [先做升级预演，保留业务资料和进度](#upgrade) |
 | 从没用过这套模板 | [第一次使用，手把手新建一个项目](#start) |
 | 手里已经有一个开发到一半的工程 | [保留原代码，接入已有项目](#existing) |
 | 已经初始化，想直接复制提示词 | [日常操作](#daily) · [一句话口令](#one-line) |
@@ -19,9 +20,44 @@
 | 想先看一个完整项目怎么做 | [会议室预约实战](#practice) · [纯 Python 练习](#offline) |
 | 运行报错，或 AI 好像读错了项目 | [常见问题与排查](#faq) |
 
-[下载 v2.0.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.0.1.zip) · [最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest) · [变更记录](../CHANGELOG.md) · [18 份场景提示词](../prompts/README.md) · [脚本手册](../scripts/README.md)
+[下载 v2.1.0 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.1.0.zip) · [最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest) · [变更记录](../CHANGELOG.md) · [18 份场景提示词](../prompts/README.md) · [脚本手册](../scripts/README.md)
 
 **第一次用，先做三件事。** 下载母版，在旁边创建独立项目，进入新项目后让助手核查现场。已经有项目就直接看接入方案，不要把 ZIP 解压覆盖到原工程。
+
+**🚀 v2.1.0 快速开始**
+
+先在解压后的母版目录打开终端。下面两条路径选一条即可。Windows 没有 `python` 命令时用 `py -3`，macOS 可用 `python3`。首次使用建议选中文向导。
+
+- **菜单方式**　运行 `python aikit.py`，选 1，选择新建或接入，然后按提示填项目名、代号、目标及目录。确认清单与路径后输入 `yes`。只想体验时，直接回车取消。
+- **命令方式**　下面以一个新的会议室预约练习为例。首行只预演，第二行才创建。先确认 `../room-demo` 目录未被占用。执行后进入项目，后续只从项目里开工。
+
+```bash
+python aikit.py init --profile meeting-room --target ../room-demo
+python aikit.py init --profile meeting-room --target ../room-demo --apply
+cd ../room-demo
+python aikit.py start
+```
+
+预期能看到目标任务 `T-001` 和启动验收。新目录通常还没有 Git 仓库和业务矩阵，提醒里会写明。不要把“已生成文件”理解成预约功能已经可以使用。接下来从这个项目目录打开 Claude Code 或 Codex，把这一段发给它。
+
+```text
+请按 AGENTS.md 接手项目，先运行 python aikit.py start。
+核对真实分支、未提交文件、保护范围和 QA-001。找出当前任务与依赖，说明准备验证什么，然后继续。
+实际测试、改动和未解决事项写回项目。没有证据的工作保持未完成。本次不提交、不推送。
+```
+
+**六项功能各在什么时候用**
+
+| 你遇到的情况 | 直接操作 | 能得到什么 |
+| --- | --- | --- |
+| 总记不住脚本和参数 | `python aikit.py` 或 `init --help` | 中文菜单、五套配置和自定义入口，原来的脚本仍可用 |
+| 每次开工都要贴很多资料 | `python aikit.py context --level core --limit 1200` | 有长度上限的现场摘要，按需换到任务或历史层 |
+| 昨天换过任务，今天要接回原来那一项 | `python aikit.py history --task T-004` | 只找该任务的交接和近期验证，按关联编号回看决策 |
+| AI 说做完了，想知道跑了什么、改完还能否沿用结果 | `python aikit.py verify --help` 及 `python aikit.py check` | 保存退出码、用例统计和关联快照，发现缺证、失败或过期 |
+| 换电脑后不知道是否拿齐了 | `python aikit.py doctor` | 检查 Git、缺失文件、工具和环境，旧机可导出快照供新机对照 |
+| 有新模板，担心覆盖项目 | 在新版母版执行 `python aikit.py upgrade --target ../app --check` | 看差异与冲突，可备份升级、按 ID 回滚 |
+
+完整用法见[统一入口与任务恢复](../scripts/统一入口与任务恢复.md) · [验收关卡与执行证据](../scripts/验收关卡.md) · [换机检查](../scripts/换机检查.md) · [升级与回滚](../scripts/升级与回滚.md)。下文保留原脚本教程，方便维护旧项目。新入口与原脚本操作同一份数据，两种写法不需要重复执行。
 
 <details>
 <summary>📖 展开八节目录</summary>
@@ -144,8 +180,10 @@ flowchart TD
 | Claude Code 或 Codex | 按任务读取资料、实现、运行验证、维护记录 | 需要能访问文件和命令。只读会话只能给出建议 |
 | `init-project.py`、`add-feature.py` | 创建协作文件，登记需求和设计草稿 | 不会自动生成完整的前端、服务端和数据库 |
 | `check-project.py`、`check-progress.py` | 检查结构与引用，按看板计算进度 | 无法判断页面体验、并发逻辑或测试结论是否正确 |
-| `generate-context.py` | 按焦点提取摘要和阅读路径 | 摘要可能截断，原文件和当前代码优先 |
+| `generate-context.py` | 按任务、依赖与层级提取摘要和阅读路径 | 摘要可能截断，原文件和当前代码优先 |
 | `update-task.py`、`save-handoff.py` | 前者改变任务状态和焦点，后者记录现场和证据 | 保存一条会话不会自动把任务改成已完成 |
+| `verify`、`doctor` | 实际执行授权验证、检查环境与 Git | 前者需要明确提供程序和执行选项，后者默认只在本地核对 |
+| `upgrade` | 按发行基线比较模板文件并备份变动 | 不更新业务资料，不代替项目备份 |
 | Git 和你选用的远端 | 记录提交，传递已同步的版本 | 保存文件、创建本地提交、推送远端是三件不同的事 |
 
 
@@ -220,9 +258,9 @@ cd ai-development-template
 
 **方式二 · 不用 Git，直接下载**
 
-打开[最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest)，在页面下方的 **Assets** 中选择 **Source code (zip)**。要跟着本文练习，也可以直接[下载 v2.0.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.0.1.zip)。
+打开[最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest)，在页面下方的 **Assets** 中选择 **Source code (zip)**。要跟着本文练习，也可以直接[下载 v2.1.0 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.1.0.zip)。
 
-解压后进入同时包含 `README.md`、`scripts` 和 `project.yaml` 的那一层。v2.0.1 的目录名是 `ai-development-template-2.0.1`。先打开根目录的 `README.md`，再在这个目录打开终端。请先完整解压，避免在压缩包内直接运行脚本。需要开发中的改动时，可另选[当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)。
+解压后进入同时包含 `README.md`、`scripts` 和 `project.yaml` 的那一层。v2.1.0 的目录名是 `ai-development-template-2.1.0`。先打开根目录的 `README.md`，再在这个目录打开终端。请先完整解压，避免在压缩包内直接运行脚本。需要开发中的改动时，可另选[当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)。
 
 **两种方式都做一次定位检查。** 在你认为是母版根目录的位置执行。
 
@@ -242,6 +280,10 @@ python scripts/init-project.py --help
 `..` 表示上一级。站在母版里写 `../meeting-room`，生成的业务项目就和母版并排。**这也解释了为什么只要先下载一次母版，以后创建别的项目只需更换目标目录。**
 
 ### 4.3 新建项目，方案 A 和 B 只选一个
+
+已经用开头的向导或 `room-demo` 练习建好项目时，跳过本节，在自己的实际目录继续。后文练习中的目录名要换成自己的。想直接使用新版短命令时，`python aikit.py init --profile meeting-room` 等价于 `python scripts/init-project.py --config examples/meeting-room.yaml`，两者都需要提供 `--target`。
+
+如果从第一天就要求每项业务功能有自动测试记录，可在初始化预演和实际执行时都添加 `--require-tests`。它会创建 `ai/quality.json`，要求业务任务在完成时满足 `test` 关卡。只做原型设计、需要实机验收或延续旧项目时，先看[怎样选验收方式](../scripts/验收关卡.md)，避免把不具备的测试条件误设为硬性要求。
 
 <a name="ai-init"></a>
 
@@ -381,7 +423,7 @@ python scripts/init-project.py --config examples/text-reader.yaml --target ../re
 
 **需要自定义技术和流程时**，将一份样例复制到母版外，例如 `Dev/my-config.yaml`。用编辑器打开，保留原来的字段、引号和布尔值，只改自己的内容。
 
-- `template_version` 表示配置结构版本。v2.0.1 仍使用 `2.0.0` 格式，保留样例中的值即可。
+- `template_version` 表示配置结构版本。v2.1.0 仍使用 `2.0.0` 格式，保留样例中的值即可。
 - `project.name` 是显示名称。`project.code` 是短代号，建议用小写英文、数字和短横线，以字母开头。
 - `project.description` 写清「谁，在什么场景做什么，怎样算成功」。避免只写「做一个管理系统」。
 - `technology.standards` 填 [standards 目录](../standards/)中已有的名称。不确定时先用空数组 `[]`，在 `technology.notes` 记录要核实的工程约束。
@@ -446,7 +488,7 @@ python .ai-kit/scripts/check-progress.py
 不重建工程、不迁移架构、不修改原有业务行为，不提交或推送。
 ```
 
-注意，脚本只允许引用协作根目录内的路径，不能用 `../src` 跨出去。可以在协作目录内的设计说明中记录外部业务路径和手工核查结果。若需要脚本直接检查原工程源码路径，评估下一种接入方式。不要用无关文件假装业务实现。
+追踪矩阵中的路径相对于协作根，不能用 `../src` 跨出去。在 `.ai-kit/docs/` 内建立实现索引页，写清业务路径、入口、测试和手工核查结果，在矩阵实现列填该索引的协作根相对路径。独立模式下，`verify` 在父项目运行，验证业务任务时必须额外用 `--files` 指明相对于父项目的真实源码和测试，详见[独立目录验收示例](../scripts/验收关卡.md)。不要用无关文件假装业务实现。
 
 #### 路线二 · 希望把协作资料放在业务根目录，选择 adopt
 
@@ -480,6 +522,23 @@ python scripts/check-project.py
 <a name="resume"></a>
 
 ### 5.1 第二天开工
+
+在已生成的项目根运行第一行。只有需要查证或切换任务时才运行后面的查看命令。`T-004` 是示例，先看任务看板有没有这个编号。
+
+```bash
+python aikit.py start
+python aikit.py status
+python aikit.py context --level core --limit 1200
+python aikit.py context --task T-004 --level task --limit 3600
+python aikit.py history --task T-004 --limit 8000
+```
+
+- **快速恢复**用 `core`。先看本任务的下一步、交接、风险和保护提示。若只想看摘要，不需要整份环境报告，直接用 `context`。
+- **日常开发**用默认的 `task`。按任务号定位需求、功能、验收、接口和数据文档，带出关联节选，以及当前技术规范路径。编号可能共享一份文档，仍需回原文件核对完整条款。
+- **换助手或查回归**用 `history`。增加历史会话与同编号的决定、风险和假设线索。三层也可写成 `L1`、`L2`、`L3`。字数按字符计算，不保证模型用量。`start` 的环境报告单独输出。
+- **自动选择**先找进行中，再找待验收，最后按依赖查找可开始条目，同一类里优先焦点。都没有就列明阻塞情况。显式指定任务只改变本次阅读范围，不自动认领、切换分支或修改状态。
+
+每次实际运行 `task` 或保存人工交接时，工具在 `ai/tasks/T-编号/RESUME.md` 更新本任务的下一步和最近交接路径。看板仍是唯一状态来源。早期版本没有索引时，从原脚本生成的会话回查。只有手写笔记时，请额外阅读人工补充区。想亲手验证两个任务互不串用，可以照着[交替开发练习](../scripts/统一入口与任务恢复.md)运行。
 
 打开昨天的业务目录。昨天的会话是否还在都可以。
 
@@ -563,6 +622,18 @@ python scripts/check-project.py
 
 ### 5.6 今天收工
 
+```bash
+python aikit.py finish
+```
+
+不带参数时只检查结构、进度和换机准备情况。要把今天的工作实际保存到项目里，请让助手按下面的提示词记录，或在有 `T-004` 及该设计文件的练习目录预演这一行。所有内容必须符合实际，测试没跑就填未执行。预演确认后在同一行末尾追加 `--apply` 保存，之后重跑 `doctor` 复核新增文件。
+
+```bash
+python aikit.py finish --task T-004 --base "本机练习目录，未建仓" --summary "整理并发预约场景" --files docs/02-features/F-004.md --check "只审阅了功能说明" --result "尚未运行并发测试" --verdict 未执行 --risk "重复预约风险待核实" --sync "只在本机" --next "用两名员工对同一房间并发提交"
+```
+
+保存交接不会关闭任务。结构检查通过但没有可运行环境时，可以单独用 `python aikit.py handoff` 代替 `finish`，记录阻塞原因。若项目结构本身已损坏，先用独立笔记保留现场，再修复关联。
+
 ```text
 今天先到这里。停止扩展功能，按项目约定收工。
 核对本轮文件与原有改动，运行适用的最小测试、项目检查和进度统计。
@@ -604,6 +675,26 @@ git log -1 --oneline
 <a name="move"></a>
 
 ### 5.8 从 Windows 换到 Mac，或在另一台电脑继续
+
+先分清三个问题。旧机有没有未提交内容？远端是否确实收到了那个提交？新机有没有复现依赖、配置和测试？工具会给出线索，这三项要分别确认。
+
+**旧电脑**在记录交接并按授权同步后执行。第二行需要可信的上游配置与网络。第三行在工程外创建新文件，不覆盖同名快照，放到批准的渠道单独传给新电脑。
+
+```bash
+python aikit.py doctor
+python aikit.py doctor --remote
+python aikit.py finish --export ../room-old-machine.json
+git rev-parse HEAD
+```
+
+**新电脑**先拿到代码与协作目录，确认仓库可信，把旧机的 JSON 放在项目同级。下例第二行需要把 `abc1234` 替换为旧机真实 Git 提交，推荐使用完整值。没有 Git 时省略该行，人工核对整个工作目录的副本。
+
+```bash
+python aikit.py doctor --compare ../room-old-machine.json
+python aikit.py start --compare ../room-old-machine.json --expect abc1234
+```
+
+默认只参考本地上游快照，可能已过时。`--remote` 主动查询当前上游分支头，不拉取、不合并。`--expect` 核验提交是否等于当前提交或包含在历史中。`--compare` 比较机器和工程摘要，差异通常是提醒。即使远端分支头相同，也要检查工作区的未提交内容。快照没有源码、密钥或数据库，不能用它替代备份。各状态与排查路径见[换机检查](../scripts/换机检查.md)。
 
 **先分清仓库。** 公开的 `xxxxsn/ai-development-template` 只存通用母版。换机要同步的是你自己创建的**业务项目仓库**，其中要有业务代码、项目规则、`ai/`、`docs/` 和必要测试。独立接入时请确认需要共享的 `.ai-kit/` 已纳入同步范围。私有项目请选择自己有权限的私有远端。
 
@@ -768,6 +859,34 @@ git status --short --branch
 | 全面体检 | `只读查一遍需求到实现、实现到需求的遗漏。` | 双向追踪报告，按优先级排列 |
 | 准备上线 | `做发布前检查，列出阻断项和回滚办法，暂不发布。` | 发布建议和明确的未执行项 |
 | 两个助手并行 | `按文件划分两个助手的任务，指定谁维护看板，先只给计划。` | 边界、接口约定、合并顺序和复测人 |
+
+#### 让新版命令配合一句话开发
+
+以下假设已经在可信项目内，让助手读取过项目规则。项目里没有示例编号时换成真实任务。每次复制你需要的那一句即可。
+
+```text
+继续开发。先用 start 恢复现场，核对证据后推进一项能独立验收的工作。
+```
+
+```text
+只恢复 T-004。看它自己的 history 和最近失败的测试，告诉我卡在哪里，先不改代码。
+```
+
+```text
+按本项目的验收要求复跑 T-004 的测试，把相关源码、测试和证据对齐，有失败或漏测就保持未完成。
+```
+
+```text
+今天收工。按真实结果保存本任务的交接，执行 finish，列出换电脑前仍只在本机的内容，不提交不推送。
+```
+
+```text
+我已经换电脑。用 doctor 对照项目同级的 room-old-machine.json，先确认分支、依赖和未同步风险，再恢复上次任务。
+```
+
+```text
+从这份新版母版预检同级 app 项目的升级，只列差异、冲突、保留范围和回滚条件，先不写入。
+```
 
 ### 6.3 四种常见回复，怎么把助手拉回正轨？
 
@@ -1249,13 +1368,27 @@ python -B -m unittest -v test_line_count
 
 应看到程序输出 `2`，两项测试方法均通过并显示 `OK`。前一项覆盖五组有效输入，后一项分别验证缺失文件和错误编码。测试同时检查已有文件的原始字节没有变化。
 
+#### 第五步 · 用真实程序体验验收关卡
+
+在 `docs/00-project/TRACEABILITY.md` 的 T-004 行，把实现列改成 `line_count.py,test_line_count.py`。先确认前面两项测试能独立运行。现在可在同一目录执行以下两行。第一行仅检查参数与文件，第二行显式执行真实测试。
+
+```bash
+python aikit.py verify --task T-004 --gate test -- python -B -m unittest -v test_line_count
+python aikit.py verify --task T-004 --gate test --run -- python -B -m unittest -v test_line_count
+```
+
+如果两个测试方法都成功，输出的通过、失败、跳过数量应分别为 2、0、0。记下终端打印的 `ai/sessions/T-004-verify-…md` 路径，查看结论、退出码、用例数和文件快照。命令参数和原始日志不会写入该证据。复现命令请另记到经过脱敏的项目交接中。
+
+如果本项目配置了多项必需关卡，单个关卡成功仍可能显示“未执行”。按[多关合并示例](../scripts/验收关卡.md)用 `--with` 继续，最后引用完整通过的那一份。未启用强制关卡的旧项目保留人工验收。拿机器记录作为完成证据后，后续 `check` 会核对关联设计和实现快照。若代码或验收条件改变，先重测再更新证据。文件清单外的依赖和业务覆盖范围仍需人工核查。
+
 **最后发这段，让助手按真实结果收尾。**
 
 ```text
 请审查 line_count.py 和 test_line_count.py，独立执行 python -B -m unittest -v test_line_count。
 用 QA-004 逐条比对测试条件，实际运行程序验证 sample.txt 输出，检查源文件是否保持不变。
 矩阵的实现列使用 line_count.py,test_line_count.py。确认设计、任务依赖与真实路径一致。
-只有所有要求均有证据时，按流程转待验收、保存记录、关联证据并关闭 T-004。
+复核 verify 记录的测试数、退出码和文件快照，按项目关卡要求补验。另存真实交接与复现步骤。
+只有所有要求均有证据时，按流程转待验收、关联本次通过的执行证据并关闭 T-004。
 执行严格结构检查和进度统计，写交接。告诉我另一台电脑要复制哪些文件、如何复跑和还没测什么。
 本次只完成本地练习，不提交或发布。
 ```
@@ -1312,7 +1445,7 @@ python -B -m unittest -v test_line_count
 | 已经写了交接，为什么进度没变？ | `save-handoff.py` 只写会话和交接现场。按实际状态用 `update-task.py` 推进 |
 | 焦点显示「无」是不是完工？ | 还有可能存在未开始、待验收或阻塞任务。查看看板和 `check-progress.py` 的可开始列表 |
 | 记录了通过，仍提示证据不足？ | 核对证据位于 `ai/sessions/`，含对应任务号、全部 QA 编号、真实验证方式、实际结果和通过结论。不要引用别的任务的记录 |
-| 结构检查通过就能发布吗？ | 还要看应用测试、页面、数据、部署与回退等真实验收。脚本不会运行你的业务测试，也不会自动发布 |
+| 结构检查通过就能发布吗？ | 还要看应用测试、页面、数据、部署与回退等真实验收。普通结构检查不执行业务测试。verify 要显式给出命令并加 --run。不会自动发布 |
 
 **手动维护看板时**，保留脚本管理的注释、表头和列顺序。空单元格填 `-`，多个路径或编号用英文逗号分隔，路径以协作根为起点并用 `/` 分隔。不要把多段日志塞进表格。焦点和交接里的当前任务必须一致。
 
@@ -1353,7 +1486,40 @@ python scripts/generate-context.py --limit 2800 --output ai/archive/resume-01.md
 
 请把真实项目放在自己控制的独立仓库。共享说明里只写必需的环境变量名称、获取方式与脱敏示例。提交前复查差异、未跟踪文件、日志、测试数据和截图。`.gitignore` 无法撤销已经提交的内容。当前模板的脚本不会帮你把资料上传到 GitHub。
 
-### 8.5 保留一张自检清单
+<a name="upgrade"></a>
+
+### 8.5 我在用 v2.0.0 或 v2.0.1，怎么升级？怎么退回？
+
+**第一步，分清母版和真实项目。** 只想以后用新版新建项目时，把 v2.1.0 完整解压到新目录就可以了。准备升级已生成的旧工程时，保留当前工作目录和备份，在它旁边放一份干净的新版母版。下例假设项目名为 `app`。
+
+**第二步，在新版母版预演。** 不要在旧项目里重新运行初始化。
+
+```bash
+python aikit.py upgrade --target ../app --check
+```
+
+逐项看新增、替换、保留和冲突。业务代码、项目 `README.md`、`CHANGELOG.md`、`project.yaml`、看板、设计与交接由项目维护。升级会保留它们，因此旧业务工程的首页可能仍显示原来的指南。优先用 `python aikit.py --version` 核对工具版本，按需要手动合并使用说明。已有的自定义助手入口需要人工核对。双方都改了同一受管脚本或新增路径重名时整批停止。
+
+**第三步，确认差异后再执行。** 保持其他编辑器和助手暂停写入，保存终端给出的备份 ID。默认项目与独立子目录模式均可传业务根，工具会显示实际协作根。
+
+```bash
+python aikit.py upgrade --target ../app --apply
+python aikit.py check --root ../app
+python aikit.py status --root ../app
+```
+
+进入项目核对 `python aikit.py --version`，独立模式在业务根运行 `python .ai-kit/aikit.py --version`。再执行项目自己的测试。配置格式 `template_version` 继续保持 `2.0.0`，应用自身版本不变。`.ai-template/baseline.json` 用于后续识别工具版本，请随项目保存。
+
+**第四步，确需回退时使用原机器的备份。** 从同一份新版母版运行，把文字换成实际 ID。先看预演，再决定是否执行第二行。
+
+```bash
+python aikit.py upgrade --target ../app --rollback 实际备份ID
+python aikit.py upgrade --target ../app --rollback 实际备份ID --apply
+```
+
+备份默认在本机用户主目录下的 `.ai-kit/backups/`，需保留原项目路径和本机用户。升级后又被编辑过的文件会触发保护。多文件操作中断、无法识别历史版本或没有本机备份时，请按[升级与回滚手册](../scripts/升级与回滚.md)处理。不要覆盖自定义文件或伪造基线。
+
+### 8.6 保留一张自检清单
 
 每次准备离开项目，快速看一遍。
 
