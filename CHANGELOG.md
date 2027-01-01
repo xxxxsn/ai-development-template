@@ -1,5 +1,25 @@
 # 变更记录
 
+## [v2.0.1](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.0.1) · 2027-01-01 · 新手教程与日常开发指南
+
+本次更新把 GitHub 首页和下载包中的 [README.md](README.md) 扩展为同一套八节中文指南。第一次使用时，可以从新建项目开始，也可以直接查看已有工程的接入方法。
+
+### 新增与改进
+
+- **新手教程**涵盖 Windows、macOS 和 Linux 的准备步骤，分别演示让助手初始化、在终端手动初始化，以及用 `adopt` 或 `sidecar` 接入已有工程。每一步都说明工作目录、预期结果与常见错误。
+- **日常协作**整理了 24 个一句话场景，每条都附预期动作。提供可复制的开工、收工、上下文恢复、跨电脑同步和 Claude Code 与 Codex 交接提示词。
+- **实战案例**用会议室预约串起需求、原型、接口、数据库和验收，另附可在本机运行的 Python 非空行统计程序及测试。
+- **阅读与排障**增加目录跳转、流程图、常见问题和交付自检清单。同步两份 README 的相对链接，更新分发清单，确保用新版母版新建项目时能获得新版指南。
+
+### 下载与升级
+
+- [下载 v2.0.1 正式版 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.0.1.zip)，解压后先打开根目录的 `README.md`。今后可从[最新正式版本](https://github.com/xxxxsn/ai-development-template/releases/latest)获取新版本。
+- 本次没有修改脚本行为或配置格式。`template_version` 继续使用 `2.0.0`，原有配置无需迁移。业务应用的版本号由各项目独立管理。
+- 升级母版时，请把完整 ZIP 解压到新目录。只替换旧母版的 `README.md` 会导致文件与分发清单的校验值不匹配。
+- 已有项目可以直接参阅新版文档。需要合并说明时，请保留项目自己的启动步骤、任务、决策与交接记录，无需重新初始化或覆盖项目目录。
+
+[对比 v2.0.0 与 v2.0.1 的全部变更](https://github.com/xxxxsn/ai-development-template/compare/v2.0.0...v2.0.1)
+
 ## 模板 2.0.0 · 首次合并交付
 
 - 第一部分包含 Claude Code、Codex 共享指令、项目长期上下文、任务与交接机制、中文设计表单、技术规范、情景提示词。

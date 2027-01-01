@@ -1,4 +1,4 @@
-# AI 通用开发模板 2.0
+# AI 通用开发模板 v2.0.1
 
 **换个窗口、换台电脑，或从 Claude Code 切换到 Codex，怎样接着上次的进度开发？** 把需求、关键决定、代码位置和测试结果保存在项目里，让下一次会话读得到。
 
@@ -19,7 +19,7 @@
 | 想先看一个完整项目怎么做 | [会议室预约实战](#practice) · [纯 Python 练习](#offline) |
 | 运行报错，或 AI 好像读错了项目 | [常见问题与排查](#faq) |
 
-[下载最新主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip) · [查看正式版本](https://github.com/xxxxsn/ai-development-template/releases) · [18 份场景提示词](../prompts/README.md) · [脚本手册](../scripts/README.md)
+[下载 v2.0.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.0.1.zip) · [最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest) · [变更记录](../CHANGELOG.md) · [18 份场景提示词](../prompts/README.md) · [脚本手册](../scripts/README.md)
 
 **第一次用，先做三件事。** 下载母版，在旁边创建独立项目，进入新项目后让助手核查现场。已经有项目就直接看接入方案，不要把 ZIP 解压覆盖到原工程。
 
@@ -220,7 +220,9 @@ cd ai-development-template
 
 **方式二 · 不用 Git，直接下载**
 
-打开 [当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)，解压后进入实际包含 `README.md`、`scripts` 和 `project.yaml` 的那一层，通常名为 `ai-development-template-main`。在这里打开终端。不要只双击压缩包里的文件。如果希望固定在某个历史版本，可从[版本页](https://github.com/xxxxsn/ai-development-template/releases)选对应 ZIP，版本内的说明可能早于本文。
+打开[最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest)，在页面下方的 **Assets** 中选择 **Source code (zip)**。要跟着本文练习，也可以直接[下载 v2.0.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.0.1.zip)。
+
+解压后进入同时包含 `README.md`、`scripts` 和 `project.yaml` 的那一层。v2.0.1 的目录名是 `ai-development-template-2.0.1`。先打开根目录的 `README.md`，再在这个目录打开终端。请先完整解压，避免在压缩包内直接运行脚本。需要开发中的改动时，可另选[当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)。
 
 **两种方式都做一次定位检查。** 在你认为是母版根目录的位置执行。
 
@@ -233,7 +235,7 @@ python scripts/init-project.py --help
 
 | 目录示例 | 用途 |
 | --- | --- |
-| `Dev/ai-development-template/` | 存放母版。ZIP 下载时这一层可能带 `-main` 后缀 |
+| `Dev/ai-development-template/` | 存放母版。解压 ZIP 时这一层通常带版本号或 `-main` 后缀 |
 | `Dev/meeting-room/` | 等会儿创建的业务项目。在这里开发和记录真实需求 |
 | `Dev/existing-app/` | 可选，代表你已有的另一个工程 |
 
@@ -379,6 +381,7 @@ python scripts/init-project.py --config examples/text-reader.yaml --target ../re
 
 **需要自定义技术和流程时**，将一份样例复制到母版外，例如 `Dev/my-config.yaml`。用编辑器打开，保留原来的字段、引号和布尔值，只改自己的内容。
 
+- `template_version` 表示配置结构版本。v2.0.1 仍使用 `2.0.0` 格式，保留样例中的值即可。
 - `project.name` 是显示名称。`project.code` 是短代号，建议用小写英文、数字和短横线，以字母开头。
 - `project.description` 写清「谁，在什么场景做什么，怎样算成功」。避免只写「做一个管理系统」。
 - `technology.standards` 填 [standards 目录](../standards/)中已有的名称。不确定时先用空数组 `[]`，在 `technology.notes` 记录要核实的工程约束。

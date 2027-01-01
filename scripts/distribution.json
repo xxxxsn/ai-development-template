@@ -3,9 +3,9 @@
   ".env.example": "f233d5765db42907abbdad5c89317145356bc13cfd1672df1ec83d16bc76b84c",
   ".gitignore": "6c12d91888ae8c88023ae59b856f3ca1d9ad7dccfaf213e8c87e1882ee60a4f8",
   "AGENTS.md": "2722985e85f650584f50d1fb6fde10809844f61afc3b863eb0326e6c2fa2f817",
-  "CHANGELOG.md": "03203396b669a946d2b84d875fef8f391f0c2dc0c7cdaa7841c866fa6d37a28f",
+  "CHANGELOG.md": "a089991f870f4cb464067687906ddf1d5896e00e6a498a159e0c85b66c93dd42",
   "CLAUDE.md": "121a04a445364693f4acd62645cf9d03373a1574fa7cf6e9323cc6f1497b07dc",
-  "README.md": "9cd41ffbe3227f6da521b2418a738a337dfcd07acaab95d3b0e8d8a329b28ca4",
+  "README.md": "da9d2a5bd54fc5ae8b6a91caba78f6aeed892dd4c14140a3200f5c48dd279f27",
   "ai/ASSUMPTIONS.md": "abbbc57d6c19e215411a9d7e1dc959a0756847f4f6c140e023f00c7ee144bc03",
   "ai/CURRENT_STATUS.md": "9a0b0d35f452cf646990c1ac1b37fa8d16d0f254d9a20699200f2d0ee2c2e4ca",
   "ai/DECISIONS.md": "4cf4b82d02712989688402e2b604d8147f09018f4634c7007b0857b2d790a8ad",
@@ -37,7 +37,7 @@
   "docs/11-deployment/README.md": "0ce48c9bceae162c5d6fbf34940052d7aff713f5c9e2ef51f185884651abd05a",
   "docs/12-security/README.md": "bcd9c966255ca3c975a004bef6e0dd5fe5ea5ce127ff5d440c3d13537af14178",
   "docs/13-decisions/README.md": "153cff788b3aaddc58c0f8bee132385fd2b7fb4cd9a22444213e58d0b2cb43ad",
-  "examples/README.md": "c21d502b0df62f8a114cb787532b9c84d582947a3f30fd55f174210f3b539cbf",
+  "examples/README.md": "90df8d773b3539340dae787c680321d04a6597cd0a347d82342c19ba78930f17",
   "examples/android-notes.yaml": "33a302beed0fcf440bc6cc3b8152562a125fc65c5f313d3ff1517d3135e68ca2",
   "examples/inventory-service.yaml": "6ff0beb19fdfd20843901558365d47b1b8e5a5a2bcf78cf9b8a84648d44485ea",
   "examples/meeting-room.yaml": "059341a5012f87bd2a538acf951062e3521b5f710bf3c626bfc8192440d98db8",
@@ -114,5 +114,5 @@
   "templates/TEST_CASE_TEMPLATE.md": "a71fa2137a4e8eb49f5e4fab4d2b22212b568d37000c445eae5219c76368f82c",
   "templates/UI_TEMPLATE.md": "cde9b4b68ceb1afcab11d508370a18b19532a73ae022b518bafc396045df60d6",
   "协作手册.md": "4fcb6516119bba61dc6f1446ffad1e47d7fe1064c2040316668852b469ab5aaf",
-  "验证说明.md": "fa0f45a2a186f4850fc230f902dc1802857cedaaf3d3ebcb16b83194b98d9c6b"
+  "验证说明.md": "52f734308d78999bc205e1a384f4d8f2107e78cd273467260c5509fa9136cd90"
 }
