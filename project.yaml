@@ -1,0 +1,30 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "我的新项目",
+    "code": "my-project",
+    "description": "在这里写清目标用户、待解决的问题和第一条可验收流程。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [],
+    "notes": "未确定。先检查现有工程和约束，再锁定兼容版本。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": false,
+    "api_document_required": false,
+    "database_comment_required": true
+  }
+}

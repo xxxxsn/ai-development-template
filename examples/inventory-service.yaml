@@ -1,0 +1,35 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "库存查询服务",
+    "code": "inventory-service",
+    "description": "授权人员通过接口查询指定仓库库存，不同仓库间不可越权。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [
+      "java",
+      "spring-boot",
+      "mybatis-plus",
+      "mysql"
+    ],
+    "notes": "服务端项目，库存数量与单位以已有领域约定为准。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": false,
+    "api_document_required": true,
+    "database_comment_required": true
+  }
+}

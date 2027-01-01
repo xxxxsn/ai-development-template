@@ -1,0 +1,32 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "本地文本整理工具",
+    "code": "text-reader",
+    "description": "用户在离线电脑上读取 UTF-8 文件，统计非空行，不改动源文件。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [
+      "python"
+    ],
+    "notes": "Python 命令行，先用标准库，小文件与大文件分别验证。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": false,
+    "api_document_required": false,
+    "database_comment_required": true
+  }
+}

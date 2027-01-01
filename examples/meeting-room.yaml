@@ -1,0 +1,38 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "会议室预约平台",
+    "code": "meeting-room",
+    "description": "员工可查询空闲房间并预约，两个用户同时提交重叠时间时仅一人成功。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [
+      "java",
+      "spring-boot",
+      "mybatis-plus",
+      "vue3",
+      "mysql",
+      "redis",
+      "docker"
+    ],
+    "notes": "Vue 3 与 TypeScript、Spring Boot 与 MyBatis-Plus、MySQL。Redis 非必需，数据库约束才是冲突判定依据。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": true,
+    "api_document_required": true,
+    "database_comment_required": true
+  }
+}

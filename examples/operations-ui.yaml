@@ -1,0 +1,32 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "运营数据工作台",
+    "code": "operations-ui",
+    "description": "运营人员筛选脱敏样本，切换路由后保留筛选状态。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [
+      "react"
+    ],
+    "notes": "浏览器单页应用，按现有前端构建工具，首期使用本地数据适配器。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": true,
+    "api_document_required": false,
+    "database_comment_required": true
+  }
+}

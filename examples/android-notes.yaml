@@ -1,0 +1,32 @@
+{
+  "template_version": "2.0.0",
+  "project": {
+    "name": "移动端离线笔记",
+    "code": "android-notes",
+    "description": "用户离线保存笔记，重启应用后可重新打开；无网络权限也可用。",
+    "version": "0.1.0",
+    "language": "zh-CN"
+  },
+  "technology": {
+    "standards": [
+      "android"
+    ],
+    "notes": "沿用 Android 工程版本和构建工具。首期不设计远端同步。"
+  },
+  "ai": {
+    "response_language": "中文",
+    "comment_language": "中文",
+    "auto_update_documents": true,
+    "auto_update_progress": true,
+    "auto_generate_handoff": true,
+    "auto_commit": false,
+    "auto_push": false,
+    "context_chars": 4500
+  },
+  "development": {
+    "test_required": true,
+    "prototype_required": true,
+    "api_document_required": false,
+    "database_comment_required": true
+  }
+}
