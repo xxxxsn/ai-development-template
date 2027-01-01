@@ -1,5 +1,28 @@
 # 变更记录
 
+## [v2.2.0](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.0) · 2027-01-01 · 项目记忆、影响分析与多 AI 协作
+
+[新手教程](README.md) · [命令手册](scripts/README.md) · [旧版升级与回滚](scripts/升级与回滚.md) · [交流与建议](https://github.com/xxxxsn/ai-development-template/discussions)
+
+### 第一次体验
+
+在解压后的母版根目录运行 `python demo/create.py --target ../demo-app` 预演，核对空闲目标后追加 `--apply`。进入生成的目录，运行 `python aikit.py dashboard` 查看有真实测试记录的示例。查看 T-004 尚待人工核对的内容，再用 `python aikit.py impact line_count.py` 找到受影响的下一项工作。
+
+### 六类新增能力
+
+1. **[偏好与长期记忆](scripts/偏好与长期记忆.md)**。本机偏好按字段设置，初始化和项目导入均需显式选择。按项目、业务、技术、错误、经验和共享偏好分类管理，按任务检索，给下一次会话留下可核查的原文出处。
+2. **[旧项目扫描](scripts/智能项目扫描.md)**。从可信母版用 `scan --root` 分析已有目录。检查语言、框架、依赖工具、构建入口、页面、路由、数据库、测试和协作资料。可输出中文 Markdown 或 JSON，不执行目标工程脚本。
+3. **[追踪和影响分析](scripts/全链路追踪与变更分析.md)**。`trace` 串起需求、设计、实现、联调和验收。`impact` 从接口、表、路径和本地 Git 变更反查直接任务、共享关系、下游依赖和建议补验项。未登记与动态调用仍需复核。
+4. **[本地工作台](scripts/本地项目面板.md)**。在浏览器中查看 14 个只读分区，支持筛选、检索、任务详情、刷新和导出独立 HTML。文件可能包含业务资料，分享前请审查。
+5. **[多 AI 协作](scripts/多AI协作.md)**。登记任务归属、路径、分支、工作树及共享契约，核对越界与契约变化，支持认领、转交、释放、独立交接和本地 Git 工作树。跨电脑分工仍需同步同一基线。
+6. **仓库配套**。新增可运行的独立演示、英文快速入口、MIT 许可证、贡献与安全说明、支持文档、行为准则和路线图。增加 README 镜像与分发清单维护工具、浏览器回归及手动发布流程。正式发布前复核同一主分支提交的四组检查，并为正式 ZIP 提供摘要。
+
+### 兼容、升级与验证
+
+- 保留 v2.1.0 统一命令、原脚本、既有任务板、设计矩阵、历史证据和配置结构号 `2.0.0`。模板 2.0.0、2.0.1、2.1.0 生成的新建、原位接入和独立目录工程均可直接预检。
+- 在新母版运行 `python aikit.py upgrade --target ../app --check`，检查差异、定制文件和备份计划后再改为 `--apply`。业务 README、项目配置、实际任务和会话由项目保留。可在旧工程升级后执行 `python aikit.py memory init` 预览缺页。
+- 详细复测与限制见[验证说明](验证说明.md)。没有启用团队或扩展映射的项目不需要建立空配置。扫描和影响分析只为核对提供线索，不能替代实际测试。
+
 ## [v2.1.0](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.1.0) · 2027-01-01 · 统一入口、任务恢复与验收
 
 [下载本版 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.1.0.zip) · [新手教程](README.md) · [命令手册](scripts/README.md)

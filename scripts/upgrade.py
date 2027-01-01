@@ -21,17 +21,17 @@ from kit import ROOT, VERSION, dump, entry, linklike, load, pairs, safe
 BASELINE = '.ai-template/baseline.json'
 LEGACY = 'scripts/upgrade-legacy.json'
 MANIFEST = 'scripts/distribution.json'
-RELEASE = '2.1.0'
+RELEASE = '2.2.0'
 ENTRIES = ('AGENTS.md', 'CLAUDE.md')
 ID = r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}-[0-9a-f]{24}'
 
 
 def managed(name):
     """白名单进一步收窄发行清单，绝不把业务、工作记录或密钥包含在更新里。"""
-    if name in (*ENTRIES, 'aikit.py', '协作手册.md', '验证说明.md'):
+    if name in (*ENTRIES, 'aikit.py', '协作手册.md', '验证说明.md', 'scripts/dashboard.html'):
         return True
     return name != MANIFEST and bool(re.fullmatch(
-        r'(scripts/[^/]+\.(py|json|md)|examples/[^/]+\.(yaml|md)|'
+        r'(scripts/.+\.(py|json|md)|examples/[^/]+\.(yaml|md)|'
         r'(rules|standards|templates|prompts)/.+\.md)', name))
 
 
@@ -66,9 +66,10 @@ def disjoint(a, b):
 
 def raw(root, name):
     path = safe(root, name)
-    if not path.exists():
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
         return None
-    info = path.lstat()
     expect(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, '要求独立普通文件：' + name)
     return path.read_bytes()
 
@@ -124,20 +125,30 @@ def release_files():
     return files, baseline_text(manifest).encode()
 
 
-def old_hashes(root, meta, legacy):
-    """2.0.x 只有两个受管文件不同。逐文件识别，允许用户在两个补丁之间混用。"""
-    if meta is not None:
-        obj = parse(meta, BASELINE)
-        expect(set(obj) == {'format', 'release', 'schema', 'managed'}
-               and type(obj.get('format')) is int and obj.get('format') == 1 and obj.get('schema') == VERSION
-               and obj.get('release') == RELEASE, '不支持该版本的基线，拒绝降级或改写')
-        prior = obj.get('managed')
-        check_map(prior)
-        expect('scripts/kit.py' in prior and all(managed(k) for k in prior), '旧基线范围不正确')
-        return {k: {v} for k, v in prior.items()}, obj['release']
+def old_hashes(root, meta, legacy, current):
+    """2.0.1 和 2.1.0 各自相对 2.0.0 保存增量。只信任母版中的发行摘要。"""
     obj = parse(legacy, LEGACY)
-    for key in ('2.0.0', '2.0.1'):
+    for key in ('2.0.0', '2.0.1', '2.1.0'):
         check_map(obj.get(key))
+    prior = obj['2.0.0'] | obj['2.1.0']
+    if meta is not None:
+        try:
+            data = parse(meta, BASELINE)
+        except ValueError as exc:
+            raise ValueError(BASELINE + ' 损坏，请从原项目的可信版本恢复') from exc
+        expect(set(data) == {'format', 'release', 'schema', 'managed'}
+               and type(data['format']) is int and data['format'] == 1
+               and data['schema'] == VERSION, BASELINE + ' 格式或配置结构号不受支持')
+        release = data['release']
+        expect(release in ('2.1.0', RELEASE), '不支持该版本的基线，拒绝降级或改写')
+        known = prior if release == '2.1.0' else current
+        # 顺序和换行可不同；任何条目的缺失、替换或新增都不能变成授权覆盖的依据。
+        expect(data['managed'] == known,
+               BASELINE + ' 与对应版本发行摘要不一致，请确认母版并恢复原始基线')
+        return {k: {v} for k, v in known.items()}, release
+    # 这些文件只存在于引入基线后的发行版。不可把缺失元数据的新工作区当成 2.0.x。
+    if any(safe(root, path).exists() for path in ('scripts/upgrade-legacy.json', 'scripts/upgrade.py')):
+        raise ValueError('缺少 ' + BASELINE + '，请先从原项目可信版本恢复，不能按 2.0.x 识别')
     old = {k: {v} for k, v in obj['2.0.0'].items()}
     for key, digest in obj['2.0.1'].items():
         old[key].add(digest)
@@ -147,7 +158,7 @@ def old_hashes(root, meta, legacy):
         data = raw(root, key)
         if data is not None and sha(normalized(data)) in old[key]:
             matches += 1
-    expect(matches >= 2, '无法可靠识别 2.0.x 工作区，请找回原始基线或手工对照合并')
+    expect(matches >= 2, '无法可靠识别 2.0.x 工作区，请找回 ' + BASELINE + ' 或手工对照合并')
     return old, '2.0.0 / 2.0.1（按文件识别）'
 
 
@@ -155,7 +166,8 @@ def upgrade_plan(root):
     load(root)
     files, baseline = release_files()
     meta = raw(root, BASELINE)
-    prior, version = old_hashes(root, meta, files[LEGACY])
+    current_map = parse(baseline, BASELINE)['managed']
+    prior, version = old_hashes(root, meta, files[LEGACY], current_map)
     print('协作工具基线：' + version + ' → ' + RELEASE + '，配置结构：' + VERSION)
     changes, conflicts = {}, []
     for name, payload in files.items():
@@ -180,7 +192,7 @@ def upgrade_plan(root):
             print('上游未变，保留本地定制：' + name)
         else:
             conflicts.append('本地已定制或新增文件重名：' + name)
-    if meta is None or parse(meta, BASELINE) != parse(baseline, BASELINE):
+    if version != RELEASE:
         changes[BASELINE] = (meta, baseline)
     return changes, conflicts
 

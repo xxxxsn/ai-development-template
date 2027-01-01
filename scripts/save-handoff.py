@@ -13,6 +13,8 @@ def main():
     p.add_argument('--verdict', choices=['通过', '失败', '阻塞', '未执行'], required=True, help='实际结论')
     p.add_argument('--sync', default='同步状态未核对，不能假定另一台机器可见', help='明确未同步内容')
     p.add_argument('--risk', default='未评估其他风险', help='风险与遗漏')
+    p.add_argument('--isolated', action='store_true', help='只写本任务的会话及索引，不改全局交接')
+    p.add_argument('--owner', help='隔离交接必须与任务认领人一致')
     p.add_argument('--apply', action='store_true', help='实际写入')
     a = p.parse_args()
     r = a.root.resolve()
@@ -23,6 +25,13 @@ def main():
     row = next((x for x in table(read(r, BOARD), HEAD) if x[0] == a.task), None)
     if not row:
         raise ValueError('未知任务')
+    if a.isolated:
+        from team import assignments, check_owner, in_scope
+        claim = check_owner(assignments(r), a.task, a.owner)
+        if any(not in_scope(path, claim['scope'], exact=True) for path in split(a.files)):
+            raise ValueError('隔离交接引用的文件超出了认领边界')
+    elif a.owner:
+        raise ValueError('--owner 仅配合 --isolated 使用')
     for name, v in vars(a).items():
         if isinstance(v, str):
             clean(v, name, 1000)
@@ -33,7 +42,8 @@ def main():
     if a.verdict == '通过' and (any((t.startswith('未执行') or len(t.strip()) < 2 for t in (a.result, a.check))) or any(('〈' in t for t in (a.result, a.check, a.summary)))):
         raise ValueError('未执行、占位或过短的证据不能写为通过')
     for path in split(a.files):
-        if not safe(r, path).exists():
+        base = r.parent if a.isolated and r.name == '.ai-kit' else r
+        if not safe(base, path).exists():
             raise ValueError('路径不存在：' + path + '。已删除路径请在摘要说明')
     when = TODAY()
     name = 'ai/sessions/' + when[:10] + '-' + a.task + '-' + uuid.uuid4().hex[:8] + '.md'
@@ -61,6 +71,8 @@ def main():
 
 下一步：{a.next}
 """
+    if a.isolated:
+        body += "\n交接类型：任务隔离\n\n文件基准：业务根\n"
     current = read(r, HANDOFF)
     if current.count('<!-- SESSION -->') != 1 or current.count('<!-- ENDSESSION -->') != 1:
         raise ValueError('交接文件缺少 SESSION 标记')
@@ -70,6 +82,9 @@ def main():
     if a.apply:
         edits = {name: body, HANDOFF: updated}
         old = {name: None, HANDOFF: current}
+        if a.isolated:
+            edits.pop(HANDOFF)
+            old.pop(HANDOFF)
         remember(r, edits, old, a.task, a.next, name)
         commit_files(r, edits, old)
         print('记录路径：' + name + '\n未更改任务状态；仅在全部验收通过后用 update-task.py 关联证据。')

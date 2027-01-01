@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = 'scripts/distribution.json'
 META = '.ai-template/baseline.json'
+LEGACY = 'scripts/upgrade-legacy.json'
 KIT = 'scripts/kit.py'
 
 
@@ -44,17 +45,17 @@ class UpgradeTests(unittest.TestCase):
             dest = self.new / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, dest)
-        for f in (ROOT / 'scripts').iterdir():
-            if f.is_file() and f.name != 'distribution.json':
-                shutil.copyfile(f, self.new / 'scripts' / f.name)
+        for f in (ROOT / 'scripts').rglob('*'):
+            if f != ROOT / MANIFEST and f.is_file() and (
+                    f.suffix in ('.py', '.md', '.json') or f.name == 'dashboard.html'):
+                dest = self.new / f.relative_to(ROOT)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, dest)
         shutil.copyfile(ROOT / 'aikit.py', self.new / 'aikit.py')
         refresh(self.new)
 
-    def cmd(self, *args, origin=None, script='upgrade', code=0):
-        folder = origin or self.new
-        cli = [str(folder / 'aikit.py'), 'upgrade'] if script == 'upgrade' else [
-            str(folder / 'scripts' / (script + '.py'))]
-        p = subprocess.run([sys.executable, '-B', *cli, '--target', str(self.app), *args], cwd=self.base, timeout=40,
+    def invoke(self, cli, code=0):
+        p = subprocess.run([sys.executable, '-B', *cli], cwd=self.base, timeout=40,
                            env=dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
                                     PYTHONUTF8='1'), text=True, encoding='utf-8', capture_output=True)
         result = p.stdout + p.stderr
@@ -62,16 +63,29 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(p.returncode, code, result)
         return result
 
-    def init(self, mode='new', origin=None):
-        self.cmd('--name', '测试项目', '--code', 'test-app', '--mode', mode, '--apply',
+    def cmd(self, *args, origin=None, script='upgrade', code=0):
+        folder = origin or self.new
+        cli = [str(folder / 'aikit.py'), 'upgrade'] if script == 'upgrade' else [
+            str(folder / 'scripts' / (script + '.py'))]
+        return self.invoke([*cli, '--target', str(self.app), *args], code)
+
+    def init(self, mode='new', origin=None, *args):
+        self.cmd('--name', '测试项目', '--code', 'test-app', '--mode', mode, '--apply', *args,
                  origin=origin, script='init-project')
 
     def prepare(self, mode='new'):
         self.init(mode=mode)
         root = self.app / '.ai-kit' if mode == 'sidecar' else self.app
-        if not (root / META).is_file():
-            # 允许在本地开发期的独立测试母版中验证基线接口。
-            self.fail('初始化未按契约保存 .ai-template/baseline.json')
+        # 无 Git 的解压版也能测试升级。用隔离副本构造一对匹配的发行基线，
+        # 不复用工作区声明作为正式发行依据。另有独立测试直接使用真实历史标签。
+        meta = json.loads((root / META).read_text(encoding='utf-8'))
+        self.assertEqual(meta['release'], '2.2.0')
+        meta['release'] = '2.1.0'
+        (root / META).write_text(json.dumps(meta), encoding='utf-8')
+        versions = json.loads((self.new / LEGACY).read_text(encoding='utf-8'))
+        versions['2.1.0'] = {k: v for k, v in meta['managed'].items()
+                             if versions['2.0.0'].get(k) != v}
+        (self.new / LEGACY).write_text(json.dumps(versions), encoding='utf-8')
         with (self.new / KIT).open('a', encoding='utf-8') as fp:
             fp.write('\n# 测试升级内容\n')
         (self.new / 'scripts/new.py').write_text('# 新增工具\n', encoding='utf-8')
@@ -96,7 +110,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertFalse(list(self.home.iterdir()))
         ident = self.apply()
         after = snapshot(root)
-        self.assertEqual({KIT, 'scripts/new.py', META},
+        self.assertEqual({KIT, 'scripts/new.py', META, LEGACY},
                          {k for k in after if before.get(k) != after[k]})
         self.assertIn('无需变更', self.cmd('--apply'))
         self.cmd('--rollback', ident)
@@ -136,6 +150,49 @@ class UpgradeTests(unittest.TestCase):
         (root / 'scripts/new.py').write_bytes(b'# collision')
         self.cmd('--apply', code=1)
         self.assertFalse(list(self.home.iterdir()))
+
+    def test_absent_damaged_or_future_metadata(self):
+        self.init()
+        path = self.app / META
+        expected = json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(expected['schema'], '2.0.0')
+        self.assertEqual(expected['release'], '2.2.0')
+        self.assertIn('无需变更', self.cmd('--apply'))
+        # 确保即使伪造的摘要与定制文件一致，也不能把它当作发行版覆盖。
+        (self.app / KIT).write_bytes(b'# local changes')
+        altered = {**expected['managed'], KIT: hashlib.sha256(b'# local changes').hexdigest()}
+        for case in [None, '损坏', '{}', {'release': '2.3.0'}, {'release': '2.0.1'},
+                     {'schema': '9'}, {'format': True}, {'managed': altered},
+                     {'managed': {KIT: expected['managed'][KIT]}}, {'unknown': True}]:
+            with self.subTest(case=str(case)[:40]):
+                if case is None:
+                    path.unlink()
+                else:
+                    raw = json.dumps({**expected, **case}) if isinstance(case, dict) else case
+                    path.write_text(raw, encoding='utf-8')
+                before = snapshot(self.app)
+                self.cmd('--check', code=2)
+                self.cmd('--apply', code=2)
+                self.assertEqual(before, snapshot(self.app))
+        self.assertFalse(list(self.home.iterdir()))
+
+    def test_scope_of_update(self):
+        root = self.prepare()
+        additions = ('scripts/辅助/说明.md', 'scripts/辅助/tool.py', 'scripts/辅助/config.json')
+        ignored = ('scripts/not-dashboard.html', 'docs/新增草稿.md', 'ai/memory/现场.md')
+        for key in [*additions, *ignored]:
+            path = self.new / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('新增测试内容', encoding='utf-8')
+        refresh(self.new)
+        before = snapshot(root)
+        ident = self.apply()
+        for key in additions:
+            self.assertEqual((root / key).read_bytes(), (self.new / key).read_bytes())
+        for key in ignored:
+            self.assertFalse((root / key).exists())
+        self.cmd('--rollback', ident, '--apply')
+        self.assertEqual(before, snapshot(root))
 
     def test_backup_rejects_other_project_and_tamper(self):
         self.prepare()
@@ -228,20 +285,25 @@ upgrade.entry(upgrade.main)
                 self.cmd('--rollback', ident, '--apply')
             self.assertEqual(before, snapshot(root))
 
-    def test_legacy_releases_from_local_tags(self):
-        # 无网络：只有可信本地母版检出且已含两个标签时才执行旧版本真实生成测试。
+    def from_tag(self, tag):
+        # 只使用可信本地历史标签，绝不联网获取缺失的标签。
         if not shutil.which('git') or not (ROOT / '.git').exists():
             self.skipTest('无本地 Git 标签，跳过真实发行版集成测试')
+        if subprocess.run(['git', '-C', str(ROOT), 'show-ref', '--verify', '--quiet',
+                           'refs/tags/' + tag]).returncode:
+            self.skipTest('当前检出缺少历史标签 ' + tag)
+        old = self.base / tag
+        raw = subprocess.check_output(['git', '-C', str(ROOT), 'archive', '--format=zip',
+                                       'refs/tags/' + tag])
+        import io
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            archive.extractall(old)
+        return old
+
+    def test_legacy_releases_from_local_tags(self):
         for tag in ['v2.0.0', 'v2.0.1']:
-            if subprocess.run(['git', '-C', str(ROOT), 'show-ref', '--verify', '--quiet',
-                               'refs/tags/' + tag]).returncode:
-                self.skipTest('当前检出缺少历史标签 ' + tag)
-            old = self.base / tag
-            raw = subprocess.check_output(['git', '-C', str(ROOT), 'archive', '--format=zip', tag])
-            import io
-            import zipfile
-            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                archive.extractall(old)
+            old = self.from_tag(tag)
             for mode in ('new', 'adopt', 'sidecar'):
                 self.app = self.base / (tag + mode)
                 if mode != 'new':
@@ -257,6 +319,96 @@ upgrade.entry(upgrade.main)
                 self.assertTrue((root / 'aikit.py').is_file())
                 self.cmd('--rollback', ident, '--apply')
                 self.assertEqual(before, snapshot(self.app))
+
+    def test_v210_real_handoff_evidence_and_resume(self):
+        old = self.from_tag('v2.1.0')
+        page = self.new / 'scripts/dashboard.html'
+        if not page.exists():
+            page.write_text('<title>测试工具页面</title>', encoding='utf-8')
+            refresh(self.new)
+        for mode in ('new', 'adopt', 'sidecar'):
+            with self.subTest(mode=mode):
+                self.app = self.base / ('v210-' + mode)
+                if mode != 'new':
+                    self.app.mkdir()
+                    (self.app / 'AGENTS.md').write_text('保留项目原指令', encoding='utf-8')
+                self.init(mode, old, '--require-tests')
+                root = self.app / '.ai-kit' if mode == 'sidecar' else self.app
+                def cli(*args):
+                    return self.invoke([str(root / 'aikit.py'), *args])
+                self.assertIn('v2.1.0', cli('--version'))
+                # 用旧版工具真实执行一次 unittest，关联已完成任务、进行中任务和交接索引。
+                suite = self.app / 'demo_tests'
+                suite.mkdir()
+                (suite / 'test_entry.py').write_text(
+                    'import pathlib, unittest\n'
+                    'class TestEntry(unittest.TestCase):\n'
+                    '    def test_entry(self):\n'
+                    '        self.assertTrue(pathlib.Path("AGENTS.md").is_file())\n',
+                    encoding='utf-8')
+                cli('task', 'T-001', '--state', '进行中', '--owner', '测试员',
+                    '--next', '检查项目入口', '--apply')
+                cli('task', 'T-001', '--state', '待验收', '--next', '运行入口测试', '--apply')
+                receipt = cli('verify', '--task', 'T-001', '--files', 'demo_tests/test_entry.py',
+                              '--run', '--', sys.executable, '-B', '-m', 'unittest',
+                              'discover', '-s', 'demo_tests')
+                proof = re.search('记录路径：(.+)', receipt)[1]
+                cli('task', 'T-001', '--state', '已完成', '--evidence', proof,
+                    '--next', '开始首个需求', '--apply')
+                cli('task', 'T-002', '--state', '进行中', '--owner', '测试员',
+                    '--next', '梳理需求', '--apply')
+                cli('handoff', '--task', 'T-002', '--summary', '记录首个需求的核对范围',
+                    '--base', '测试项目未建仓', '--files', 'ai/TASK_BOARD.md',
+                    '--check', '打开任务看板', '--result', '尚未完成需求核对',
+                    '--verdict', '未执行', '--next', '继续旧任务的范围核对', '--apply')
+                local = root / 'ai/memory/手写记录.md'
+                local.parent.mkdir(exist_ok=True)
+                local.write_text('保留已有手写记录', encoding='utf-8')
+                cli('check')
+
+                def project_files():
+                    return {k: v for k, v in snapshot(root).items()
+                            if k.startswith(('ai/', 'docs/', '.ai-template/merge/')) or k in
+                            {'project.yaml', '.gitignore', 'README.md', 'CHANGELOG.md'}}
+
+                preserved = project_files()
+                self.assertIn('ai/tasks/T-002/RESUME.md', preserved)
+                self.assertIn(proof, preserved)
+                before = snapshot(self.app)
+                self.assertIn('2.1.0 → 2.2.0', self.cmd('--check'))
+                self.assertEqual(before, snapshot(self.app))
+                ident = self.apply()
+                self.assertIn('v2.2.0', cli('--version'))
+                self.assertEqual((root / 'scripts/dashboard.html').read_bytes(),
+                                 page.read_text(encoding='utf-8-sig').encode())
+                self.assertEqual(json.loads((root / META).read_text(encoding='utf-8'))['release'],
+                                 '2.2.0')
+                cli('check')
+                self.assertIn('继续旧任务的范围核对', cli('context', '--task', 'T-002'))
+                self.assertIn('无需变更', self.cmd('--check'))
+                self.assertEqual(project_files(), preserved)
+                self.cmd('--rollback', ident, '--apply')
+                self.assertEqual(before, snapshot(self.app))
+                self.assertIn('v2.1.0', cli('--version'))
+                cli('check')
+
+    def test_v210_genuine_baseline_and_conflict(self):
+        self.init('new', self.from_tag('v2.1.0'))
+        path = self.app / META
+        original = path.read_bytes()
+        custom = b'# locally customized'
+        (self.app / 'scripts/upgrade.py').write_bytes(custom)
+        before = snapshot(self.app)
+        self.assertIn('scripts/upgrade.py', self.cmd('--apply', code=1))
+        self.assertEqual(before, snapshot(self.app))
+        meta = json.loads(original)
+        meta['managed']['scripts/upgrade.py'] = hashlib.sha256(custom).hexdigest()
+        path.write_text(json.dumps(meta), encoding='utf-8')
+        self.cmd('--apply', code=2)
+        path.unlink()
+        self.cmd('--apply', code=2)
+        self.assertEqual((self.app / 'scripts/upgrade.py').read_bytes(), custom)
+        self.assertFalse(list(self.home.iterdir()))
 
 
 if __name__ == '__main__':

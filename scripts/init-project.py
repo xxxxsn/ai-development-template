@@ -5,6 +5,7 @@ import argparse, json, os
 from pathlib import Path
 from kit import ROOT, split, entry, config, parse_config, safe, linklike, read, dump, validate
 import hashlib
+from knowledge import pages, initialize, local, describe
 from upgrade import baseline_text, BASELINE
 
 def main():
@@ -18,6 +19,7 @@ def main():
     p.add_argument('--code', help='覆盖配置内的项目代号')
     p.add_argument('--description', help='覆盖项目描述')
     p.add_argument('--stack', help='用英文逗号分隔的技术规范，覆盖配置')
+    p.add_argument('--use-preferences', action='store_true', help='显式导入本机已保存的可共享偏好')
     p.add_argument('--require-tests', action='store_true', help='业务任务必须提供 test 机器证据，不影响启动任务')
     p.add_argument('--apply', action='store_true', help='预检完成后执行')
     a = p.parse_args()
@@ -26,6 +28,12 @@ def main():
         raise ValueError('请从干净的模板母版运行初始化，项目副本不可用于派生')
     source = ROOT / ('examples/' + a.profile + '.yaml') if a.profile else a.config or ROOT / 'project.yaml'
     info = config(parse_config(source))
+    prefs = local(ROOT)[2] if a.use_preferences else {}
+    if a.use_preferences:
+        if not prefs:
+            raise ValueError('请先通过 preferences set 保存本机偏好')
+        print('本次导入项目、将随项目共享：' + describe(prefs))
+        initialize(info, prefs, a.config or a.profile or a.mode != 'new')
     project = info['project']
     for k in ('name', 'code', 'description'):
         if getattr(a, k) is not None:
@@ -75,6 +83,11 @@ def main():
             conflicts.append(path)
         if any((x.exists() and (not x.is_dir()) for x in dest.parents)):
             conflicts.append(path + ' 上级不是目录')
+        plan[path] = text
+    for path, text in pages(prefs).items():
+        dest = safe(target, path)
+        if path in plan or dest.exists() or any(x.exists() and not x.is_dir() for x in dest.parents):
+            conflicts.append(path)
         plan[path] = text
     if a.require_tests:
         policy = 'ai/quality.json'

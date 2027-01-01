@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>开发工作台 · AI KIT</title>
+<style>
+:root{--ink:#16233b;--muted:#63718b;--line:#e2e7ef;--accent:#395dcf;--bg:#f4f7fb;--side:218px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,"Microsoft Yahei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:none;border:0;border-radius:8px}
+button:hover{background:#f0f4ff;color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #80abff;outline-offset:2px}
+a{text-decoration:none;color:inherit}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);border-right:1px solid var(--line);background:white;padding:21px 14px;overflow:auto;z-index:3}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;padding:0 12px 12px;font-size:17px}
+.logo{width:34px;height:34px;display:grid;place-content:center;border-radius:10px;background:linear-gradient(145deg,#6087ff,#2644b7);color:#fff}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav a{display:flex;gap:13px;padding:8px 14px;align-items:center;border-radius:8px;color:#40516a;margin:1px 0;font-size:14px}
+nav a:hover,nav a.on{color:#2955ca;background:#eaf0ff}
+nav a.on{font-weight:650}
+small,.dim{font-size:12px;color:var(--muted)}
+nav small{display:block;padding:18px 14px 6px;color:#8290a6;font-weight:600;letter-spacing:.08em}
+main{margin-left:var(--side)}
+header{display:flex;align-items:center;gap:12px;padding:14px 3.5%;background:#fff;border-bottom:1px solid var(--line);min-height:65px}
+header b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(35vw,480px)}
+.spacer{flex:1}
+#wrapper{padding:24px 3.5% 45px;max-width:1520px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:25px;line-height:1.4;letter-spacing:.01em}
+h2{font-size:16px;font-weight:670;display:flex;align-items:center;gap:8px;margin:0 0 16px}
+h3{font-size:15px}
+p{color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+code,.num{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+code{font-size:12px;color:#355897;overflow-wrap:anywhere}
+.intro,.toolbar,.row,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.intro{margin-bottom:21px;flex-wrap:wrap;overflow-wrap:anywhere}.intro>div{min-width:0}
+.title{display:flex;align-items:center;gap:8px}
+.grid,.stats{display:grid;gap:16px}
+.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin-bottom:16px;align-items:start}
+.stats{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.card{border:1px solid var(--line);background:#fff;padding:21px;border-radius:14px;box-shadow:0 2px 4px #274e8c04;min-width:0;overflow-wrap:anywhere}
+.card+.card{margin-top:16px}
+.grid>.card+.card,.stats>.card+.card{margin-top:0}
+.stat{padding:15px 17px;text-align:left;color:var(--muted);font-size:13px}
+.stat strong{display:block;color:var(--ink);font-size:27px;line-height:1.3;margin-top:8px;letter-spacing:-1px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;border-radius:6px;padding:3px 9px;background:var(--b,#edf2ff);color:var(--c,#3459bb);font-weight:550}
+.btn,select,input{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 13px;border-radius:8px;border:1px solid #dce3ef;background:#fff;min-width:0}
+.btn{font-weight:550;font-size:13px}
+.btn:hover{background:#f0f5ff}
+.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.primary:hover{background:#2a4fbc;color:white}
+.link{color:var(--accent);font-size:13px;padding:4px}
+.pair{align-items:flex-start;justify-content:flex-start;padding:11px 0;border-bottom:1px solid #eef1f6;white-space:pre-wrap}
+.pair>span{color:var(--muted);flex:0 0 100px}
+.pair>div{min-width:0;overflow-wrap:anywhere}
+.pair:last-child{border-bottom:0}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+thead{background:#f7f9fc}
+td,th{padding:13px 12px;border-bottom:1px solid #edf1f6;overflow-wrap:anywhere;min-width:88px;max-width:465px}
+th{font-weight:560;color:var(--muted);white-space:nowrap}
+tr:last-child td{border:0}
+.tbl{overflow:auto}
+.empty{padding:26px 14px;text-align:center;color:var(--muted);border:1px dashed #d8dfed;border-radius:10px}
+.box{padding:12px 16px;margin:10px 0;border-radius:8px;color:#3b5789;background:#f0f5ff;overflow-wrap:anywhere}
+.warn{color:#865216;background:#fff6df}
+.err{color:#aa3f3b;background:#fff1f1}
+.toolbar{margin-bottom:17px;justify-content:flex-start;flex-wrap:wrap}
+.toolbar input{flex:1;max-width:420px;min-width:min(100%,200px)}
+.progress{display:flex;align-items:center;justify-content:space-evenly;gap:22px;min-height:172px}
+.ring{width:146px;height:146px;flex:none;border-radius:50%;display:grid;place-items:center}
+.ring>div{border-radius:50%;background:white;display:grid;align-content:center;text-align:center;width:114px;height:114px}
+.ring strong{font-size:22px}
+.legend{flex:1;max-width:245px;min-width:120px}
+.legend .row{padding:4px 0;font-size:13px}
+.bar{display:flex;height:10px;border-radius:6px;background:#f0f3fa;overflow:hidden;margin:13px 0 9px}
+.bar i{background:var(--c);height:100%}
+.stage{padding:16px 0;border-bottom:1px solid var(--line)}
+.stage:last-child{border:0}
+.focus{min-height:248px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;position:relative;overflow:hidden;background:linear-gradient(128deg,#172d59 0%,#274a9c 100%);color:white;border-color:transparent}
+.focus:after{position:absolute;width:250px;height:250px;right:-144px;top:-143px;content:"";border:1px solid #ffffff30;border-radius:50%;box-shadow:0 0 0 18px #ffffff09,0 0 0 37px #ffffff08,0 0 0 58px #ffffff05;pointer-events:none}
+.focus h2{margin-bottom:0;color:#dce8ff;font-size:14px}
+.focus h3{font-size:20px}
+.focus p,.focus code{color:#cfddff}
+.focus .btn{color:#254c9b;margin-top:auto}
+dialog{border:0;border-radius:16px;width:min(640px,94vw);max-height:87vh;padding:24px;color:var(--ink);overflow-wrap:anywhere}
+dialog::backdrop{background:#0d203e5c}
+dialog .row{margin-bottom:15px}
+footer{color:var(--muted);font-size:12px;margin:25px 0}
+#menu{display:none}
+@media(max-width:1120px){:root{--side:190px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:1fr}.focus{min-height:200px}}
+@media(max-width:760px){:root{--side:0px}aside{width:215px;transform:translateX(-110%);box-shadow:0 0 40px #12204922}aside.open{transform:none}#menu{display:flex}.stamp{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:15px}.progress{flex-wrap:wrap}.pair>span{flex-basis:74px}header{gap:7px}header b{max-width:30vw}.btn{padding:7px 9px}.intro{margin-bottom:14px}h1{font-size:22px}}
+@media print{aside,header,.btn,.toolbar{display:none!important}main{margin:0}.grid{display:block}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<aside id="side"><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M3 16 9 4l6 12M7 11h6M18 5v12M3 20h18"/></svg></span>开发工作台</div><nav id="nav"></nav></aside>
+<main><header><button id="menu" class="btn" aria-label="导航菜单">☰</button><b id="project"></b><span id="version" class="tag"></span><span class="spacer"></span><span class="dim stamp" id="stamp"></span><button id="refresh" class="btn"></button></header>
+<div id="wrapper"><div id="intro" class="intro"></div><div id="toolbar" class="toolbar"></div><section id="view"></section><footer id="footer"></footer></div></main>
+<dialog id="detail"><div class="row"><b>任务详情</b><button class="btn" id="close">关闭 ×</button></div><div id="detailContent"></div></dialog>
+<script type="application/json" id="model">/*AIKIT_PAYLOAD*/</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('model').textContent);
+const $=id=>document.getElementById(id);
+const e=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>Array.isArray(v)?v.length?v.map(e).join('<br>'):'—':e(v);
+const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';
+const pages=[
+['home','项目首页','M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z','项目总览与下一步'],
+['tasks','任务看板','M3 4h18v16H3zM9 4v16M15 4v16','按任务、负责人或状态筛选，点击编号查看详情'],
+['progress','开发进度','M3 20h18M6 15v-5M12 15V4M18 15V8','按阶段统计有效任务，不计已取消任务'],
+['team','协作分工','M8 11a4 4 0 1 0 0-8 4 4 0 1 0 0 8M2 21v-3q0-4 6-4t6 4v3M16 4a4 4 0 0 1 0 7M17 15q5 0 5 6','检查负责人、工作树、修改范围与共享契约'],
+['docs','文档中心','M4 3h10l6 6v12H4zM14 3v6h6M8 13h8M8 17h6','按编号、标题或相对路径定位设计原文'],
+['prototype','原型中心','M3 4h18v16H3zM3 9h18M8 9v11','按任务定位原型与前端。原型不在面板中执行'],
+['api','API 管理','M8 6l-6 6 6 6M16 6l6 6-6 6M14 3l-4 18','登记的接口与代码对应关系'],
+['database','数据库管理','M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6M4 12c0 5 16 5 16 0','定位数据设计、表名及相关任务'],
+['memory','AI 记忆','M4 4q4-2 8 1 4-3 8-1v16q-4-2-8 1-4-3-8-1zM12 5v16','只显示项目内的长期记忆和索引，不读取本机私有偏好'],
+['test','测试中心','M9 3h6M10 3v7L4 20h16l-6-10V3M8 14h8','核验已关联的证据，历史执行结果不代表当前仍然有效'],
+['health','项目体检','M2 12h5l3-9 4 18 3-9h5','结构检查、关联缺口与静态扫描线索'],
+['git','Git 同步','M5 8a3 3 0 1 0 0-6 3 3 0 1 0 0 6v8a3 3 0 1 0 0 6 3 3 0 1 0 0-6M19 9a3 3 0 1 0 0-6 3 3 0 1 0 0 6q0 5-7 5H5','本地上游快照可能过时，面板不会联网、拉取或推送'],
+['history','开发历史','M3 6v5h5M3 10a9 9 0 1 1 1 7M12 6v6l4 2','按原记录中的时间查看交接与验收结果'],
+['settings','项目配置','M4 6h5m4 0h7M9 3v6M4 17h10m4 0h2m-6-3v6','当前项目的技术选择和协作开关']
+];
+const colors={'全部':['#3359c8','#edf1ff'],'已完成':['#09856c','#def7ee'],'进行中':['#4265d7','#eaf0ff'],'待验收':['#8b56c0','#f3ebff'],'未开始':['#8898b2','#eef2f7'],'阻塞':['#ce642c','#fff1dd'],'已取消':['#626b7c','#eff1f6']};
+const states=Object.keys(colors).slice(1);
+const hue=x=>'--c:'+ (colors[x]||colors['全部'])[0]+';--b:'+(colors[x]||colors['全部'])[1];
+const tag=x=>'<span class="tag" style="'+hue(x)+'">'+e(x)+'</span>';
+const dot=x=>'<i class="dot" style="'+hue(x)+'"></i>';
+let current='home',filter='',state='全部';
+const visible=t=>JSON.stringify(t).toLowerCase().includes(filter.toLowerCase());
+const pair=(a,b)=>'<div class="pair"><span>'+e(a)+'</span><div>'+fmt(b)+'</div></div>';
+const card=(a,b,extra='')=>'<div class="card"><h2>'+e(a)+'<span class="spacer"></span>'+extra+'</h2>'+b+'</div>';
+const empty=msg=>'<div class="empty">'+e(msg)+'</div>';
+const table=(head,rows,msg='没有符合条件的记录')=>rows.length?'<div class="tbl"><table><thead><tr>'+head.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(a=>'<tr>'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':empty(msg);
+const task=id=>'<button class="link num" data-task="'+e(id)+'">'+e(id)+'</button>';
+const list=(arr,style='')=>arr.map(x=>'<div class="box '+style+'">'+e(x)+'</div>').join('');
+const matches=id=>D.trace.find(row=>row.任务===id)||{};
+const taskTable=rows=>table(['任务','工作内容','阶段','负责人','状态'],rows.map(r=>[task(r.任务),e(r.名称),e(r.阶段),e(r.负责人),tag(r.状态)]));
+function detail(id){
+ const r=D.tasks.find(t=>t.任务===id); if(!r)return;
+ const m=matches(id);
+ $('detailContent').innerHTML='<h2>'+e(id)+' · '+e(r.名称)+'</h2>'+tag(r.状态)+pair('负责人',r.负责人)+pair('下一步线索',r.action)+
+ ['需求','功能','文档','依赖','下游','原型','接口','接口路径','数据','表名','前端','后端','实现','测试','验收','必需关卡','证据','验收记录','联调','交付','缺口'].filter(k=>m[k]?.length).map(k=>pair(k,m[k])).join('')+
+ pair('恢复命令','python aikit.py context --task '+id)+D.history.filter(x=>x.id===id).slice(0,3).map(x=>pair(x.type+' · '+x.verdict,x.summary||x.result)).join('');
+ $('detail').showModal()
+}
+function metrics(){
+ return '<div class="stats">'+['全部',...states.slice(0,5)].map(x=>'<button class="stat card" data-status="'+x+'">'+dot(x)+(x==='全部'?'总任务':x)+'<strong class="num">'+(x==='全部'?D.tasks.length:D.stats.状态[x])+'</strong></button>').join('')+'</div>';
+}
+function splitOverview(stats){
+ let angle=0,bands=[];
+ const legend=states.map(x=>{
+  const n=stats.状态[x];
+  if(x!=='已取消'&&n&&stats.有效任务){const end=angle+n*360/stats.有效任务;bands.push(colors[x][0]+' '+angle+'deg '+end+'deg');angle=end}
+  return '<div class="row"><span>'+dot(x)+x+'</span><b class="num">'+n+'</b></div>'
+ }).join('');
+ return '<div class="progress"><div class="ring" style="background:conic-gradient('+(bands.join(',')||'#dce2eb,#dce2eb')+')"><div><strong class="num">'+(D.errors.length?'待核实':e(stats.完成率))+'</strong><small>任务完成率</small></div></div><div class="legend">'+legend+'</div></div>'
+}
+function overview(){
+ const m=D.tasks.find(t=>t.任务===D.next),g=D.git;
+ const ordered=[...D.tasks].sort((a,b)=>Number(b.任务===D.next)-Number(a.任务===D.next));
+ const notice=D.errors.length?list(['有 '+D.errors.length+' 项异常，进度和候选任务待核实。请先查看项目体检。'],'err'):'';
+ const hero='<div class="card focus"><h2>'+icon(pages[1][2])+' '+(D.errors.length?'待核实的候选':'建议继续')+'</h2>'+
+ (m?'<code>'+e(m.任务)+'　/　'+e(m.阶段)+'　/　'+e(m.状态)+'</code><h3>'+e(m.名称)+'</h3><p>'+e(m.action)+'</p><button class="btn" data-task="'+e(m.任务)+'">查看详情　→</button>':'<h3>暂无可接手的任务</h3><p>检查尚未解除的阻塞，或登记下一条需求。</p><a class="btn" href="#tasks">查看看板 →</a>')+'</div>';
+ return notice+metrics()+'<div class="grid">'+card('任务分布',splitOverview(D.stats),'<a class="link" href="#progress">阶段详情 →</a>')+hero+'</div>'+
+ '<div class="grid">'+card('近期任务',taskTable(ordered.slice(0,6)),'<a class="link" href="#tasks">全部任务 →</a>')+
+ '<div>'+card('项目体检',pair('结构异常',D.errors.length)+pair('提醒',D.warnings.length)+pair('追踪缺口',D.gaps.length),'<a class="link" href="#health">查看 →</a>')+
+ card('Git 工作区',pair('分支',g.branch||'未知')+pair('本地上游',g.label)+pair('变更文件',g.dirty===null?'未知':g.dirty?'存在未提交项':'工作区干净'),'<a class="link" href="#git">详情 →</a>')+'</div></div>';
+}
+function view(){
+ const found=D.trace.filter(visible),count=D.scan.stats;
+ let html='';
+ if(current==='home')html=overview();
+ if(current==='tasks')html=card('工作清单',taskTable(D.tasks.filter(r=>(state==='全部'||state===r.状态)&&visible(r))));
+ if(current==='progress')html=metrics()+card('各阶段进度',Object.entries(D.stages).map(([k,s])=>'<div class="stage"><div class="row"><b>'+e(k)+'</b><strong class="num">'+(D.errors.length?'待核实':e(s.完成率))+'</strong></div><div class="bar">'+states.slice(0,5).map(x=>'<i style="'+hue(x)+';width:'+s.状态[x]*100/(s.有效任务||1)+'%"></i>').join('')+'</div>'+states.map(x=>'<span style="display:inline-block;margin-right:18px">'+dot(x)+x+' '+s.状态[x]+'</span>').join('')+'</div>').join('')||empty('暂无阶段'))+card('已满足前置依赖',D.stats.可开始.map(task).join(' ')||'暂无');
+ if(current==='team')html=card('认领与协作边界',table(['任务','负责人','分支与工作树','范围','契约','状态'],Object.entries(D.claims).filter(visible).map(([k,r])=>[task(k),e(r.owner),fmt([r.branch,r.worktree]),fmt(r.scope),fmt(Object.keys(r.contracts)),r.active?'已认领':'已释放']),'尚无匹配分工。用 python aikit.py team claim --help 查看认领方式。'));
+ if(current==='docs')html=card('设计与验收登记簿',table(['编号','名称','文件'],D.docs.filter(visible).map(row=>row.map(e))))+card('文档目录',table(['相对路径','标题'],D.pages.filter(visible).map(row=>row.map(e))));
+ if(['prototype','api','database'].includes(current)){
+  const [label,fields,scanKey]=({prototype:['原型与实现',['原型','前端','实现'],'pages'],api:['接口契约',['接口','接口路径','后端'],'apis'],database:['数据库设计',['数据','表名','后端'],'tables']})[current];
+  const items=found.filter(r=>fields.slice(0,2).some(k=>r[k]?.length));
+  html=card(label,table(['关联任务',...fields,'验收'],items.map(r=>[task(r.任务),...fields.map(k=>fmt(r[k])),fmt(r.验收)]),'暂无匹配的关联，请核对追踪矩阵与 ai/trace.json。'))+card('静态扫描线索 · 待核实',list((D.scan[scanKey]||[]).filter(visible))||empty('没有发现匹配的声明'));
+ }
+ if(current==='memory')html=card('长期记忆',table(['类别','条目与依据','来源页'],D.memory.filter(visible).map(x=>[e(x.类别),e(x.内容),e(x.文件)]),'尚未找到记忆。用 memory add 记录可复核的结论。'))+card('各任务下一步',table(['任务','动作线索'],D.tasks.filter(visible).map(x=>[task(x.任务),e(x.action)])));
+ if(current==='test')html=card('任务验收',table(['任务','验收号','测试文件','必需关卡','证据状态','关联记录'],found.map(r=>[task(r.任务),fmt(r.验收),fmt(r.测试),fmt(r.必需关卡),e(r.验收记录),e(r.证据||'—')])))+card('补验建议',list(D.checks.filter(visible),'warn')||empty('暂无匹配建议，仍须核对真实业务场景。'));
+ if(current==='health')html=card('结构与环境',list(D.errors,'err')+list(D.warnings,'warn')||'当前未发现结构异常或环境提醒。')+
+ card('追踪缺口',list(D.gaps,'warn')||'暂无已识别缺口。')+
+ card('扫描概览',pair('已识别模块',count.modules)+pair('语言与框架',[...D.scan.languages,...D.scan.frameworks])+pair('依赖工具',D.scan.managers)+pair('页面 / API / 表 / 测试文件',[count.pages,count.apis,count.tables,count.tests].join(' / '))+pair('工具版本',Object.entries(D.env.tools).map(([k,v])=>k+' '+(v||'待核实'))))+
+ card('工程风险与建议',list(D.scan.risks,'warn')+list(D.scan.suggestions)+list(D.scan.uncertainties)||'暂无额外线索');
+ if(current==='git'){
+  const g=D.git;
+  html=card('分支与上游',pair('当前分支',g.branch)+pair('HEAD',g.head)+pair('跟踪分支',g.upstream)+pair('本地比较',g.label)+pair('领先 / 落后',(g.ahead??'未知')+' / '+(g.behind??'未知'))+
+  pair('暂存 / 未暂存',(g.staged??'未知')+' / '+(g.unstaged??'未知'))+pair('未跟踪',g.untracked)+pair('冲突',g.conflicts))+
+  card('关键文件',table(['路径','情况'],g.missing.map(x=>[e(x.path),e(x.reason)]),'未列出异常文件。无 Git 或未比较时不能确认已经同步。'))+list(['需实时比对时，在可信项目内执行 python aikit.py doctor --remote。']);
+ }
+ if(current==='history')html=card('会话与执行记录',table(['时间','任务','类型','当时结论','结果 / 下一步','文件'],D.history.filter(visible).map(x=>[e(x.date),task(x.id),e(x.type),e(x.verdict),fmt([x.summary,x.result,x.next].filter(Boolean)),e(x.file)]),'没有匹配的会话或执行记录。保存交接后在此查看。'));
+ if(current==='settings')html=card('项目资料',pair('名称',D.project.name)+pair('代号',D.project.code)+pair('应用版本',D.project.version)+pair('工具版本',D.release)+pair('技术规范',D.stack)+pair('项目目标',D.project.description)+pair('工作区',D.env.sidecar?'独立 .ai-kit':D.mother?'发行母版':'项目根'))+
+ card('协作与开发开关',table(['配置项','状态'],Object.entries(D.switches).map(([k,v])=>[e(k),v?'已开启':'已关闭'])));
+ $('view').innerHTML=html;
+}
+function openPage(id,initial='全部'){
+ const page=pages.find(p=>p[0]===id)||pages[0];
+ current=page[0];filter='';state=initial;
+ $('side').classList.remove('open'); $('detail').close();
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+current));
+ $('intro').innerHTML='<div><h1>'+e(current==='home'?D.project.name:page[1])+'</h1><p>'+e(current==='home'?(D.mother?'发行母版 · 以下为启动任务，实际工作请进入项目目录':D.project.description):page[3])+'</p></div>'+
+ (current==='home'?'<a class="primary btn" href="#tasks">'+icon(pages[1][2])+' 查看任务看板</a>':'');
+ const search=['tasks','docs','prototype','api','database','memory','test','history','team'].includes(current);
+ $('toolbar').style.display=search?'flex':'none';
+ $('toolbar').innerHTML=search?'<input type="search" id="filter" aria-label="搜索" placeholder="输入关键词、编号或路径筛选…">'+(current==='tasks'?'<select aria-label="任务状态" id="state">'+Object.keys(colors).map(x=>'<option '+(x===state?'selected':'')+'>'+x+'</option>').join('')+'</select>':''):'';
+ if($('filter'))$('filter').oninput=ev=>{filter=ev.target.value;view()};
+ if($('state'))$('state').onchange=ev=>{state=ev.target.value;view()};
+ view();window.scrollTo(0,0);
+}
+$('nav').innerHTML=pages.map(([id,name,path],i)=>({0:'<small>工作区</small>',4:'<small>研发资料</small>',9:'<small>验证与交付</small>'}[i]||'')+'<a href="#'+id+'">'+icon(path)+name+'</a>').join('');
+$('project').textContent=D.project.code;$('version').textContent='v'+D.project.version;
+$('stamp').textContent=(D.live?'本机只读':'离线快照')+'　'+D.time.slice(0,16).replace('T',' ');
+$('footer').textContent='AI KIT　/　v'+D.release+'　·　'+D.time+'　·　仅供本机核对，包含项目内部资料';
+$('refresh').innerHTML=icon('M20 9A8 8 0 1 0 19 17M20 3v6h-6')+(D.live?'刷新':'重置视图');
+$('refresh').onclick=()=>D.live?location.reload():openPage(current);
+$('menu').onclick=()=>$('side').classList.toggle('open');
+$('close').onclick=()=>$('detail').close();
+document.addEventListener('click',ev=>{
+ const job=ev.target.closest('[data-task]'),stat=ev.target.closest('[data-status]');
+ if(job)detail(job.dataset.task);
+ if(stat){history.pushState(null,'','#tasks');openPage('tasks',stat.dataset.status)}
+ if(!ev.target.closest('#side,#menu')||ev.target.closest('#nav a'))$('side').classList.remove('open')
+});
+addEventListener('hashchange',()=>openPage(location.hash.slice(1)));
+openPage(location.hash.slice(1));
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ except ImportError as err:
 ROUTES = {
     'check': 'check-project', 'status': 'check-progress', 'feature': 'add-feature',
     'task': 'update-task', 'handoff': 'save-handoff', 'context': 'generate-context',
+    'scan': 'scan', 'memory': 'knowledge', 'team': 'team', 'dashboard': 'dashboard',
     'verify': 'quality', 'doctor': 'doctor', 'upgrade': 'upgrade',
 }
 PROFILES = {
@@ -42,6 +43,13 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
        verify     显式运行本地验证，记录结果和关联文件快照
        handoff    预演或保存交接记录
        finish     收工核对，可同时保存本次交接
+增强   preferences  管理本机偏好或向项目导入可共享字段
+       memory       建立、追加、检索六类长期记忆
+       scan         静态扫描当前或外部项目，可在接入前使用
+       trace        查需求、实现、验收与交付链路
+       impact       从编号、路径、表、接口或 Git 差异反查影响
+       dashboard    启动仅本机可访问的只读面板
+       team         任务认领、工作树、契约和修改范围检查
 使用 python aikit.py 命令 --help 查看参数。直接运行 python aikit.py 进入菜单。
 """ % RELEASE
 
@@ -168,7 +176,10 @@ def main():
             which = choose('AI 通用开发模板 v' + RELEASE, {
                 'init': '新建或接入项目', 'start': '恢复工作', 'status': '查看进度',
                 'check': '检查项目', 'finish': '收工核对（只读）', 'doctor': '环境与换机检查',
-                'history': '查看任务历史', 'help': '全部命令与用法'})
+                'history': '查看任务历史', 'help': '全部命令与用法',
+                'scan': '扫描本地项目', 'trace': '查看需求链路', 'impact': '分析当前 Git 变更',
+                'preferences': '查看本机偏好', 'memory': '长期记忆', 'dashboard': '打开项目面板',
+                'team': '查看协作分工'})
             if not which:
                 return 0
             args = [which]
@@ -185,6 +196,10 @@ def main():
             return workflow(name, rest)
         if name == 'history':
             return run('generate-context', rest + ['--level', 'history'])
+        if name in ('trace', 'impact'):
+            return run('impact', [name, *rest])
+        if name in ('preferences', 'prefs'):
+            return run('knowledge', ['preferences', *rest])
         if name in ROUTES:
             return run(ROUTES[name], rest)
         raise ValueError('未知命令 ' + name + '，运行 python aikit.py --help 查看用法。')

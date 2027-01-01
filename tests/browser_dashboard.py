@@ -1,0 +1,88 @@
+"""在已安装 Chrome 的环境复现桌面及窄屏交互。仅打开本脚本新建的临时 HTML。"""
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PROBE = r"""
+<script>
+try {
+  function assertOK(ok, label) { if (!ok) throw new Error(label) }
+  assertOK(document.querySelectorAll('#nav a').length===14,'导航数量');
+  assertOK((innerWidth<=760)===MOBILE_VIEW,'窗口宽度 ' + innerWidth);
+  if(MOBILE_VIEW) {
+    $('menu').click();
+    assertOK($('side').classList.contains('open'),'展开导航');
+  }
+  for(const [id,name] of pages) {
+    openPage(id);
+    assertOK($('view').children.length && $('intro').querySelector('h1').innerText.trim(),name);
+    assertOK(document.querySelector('nav a.on').hash==='#'+id,name+' 高亮');
+    assertOK(document.documentElement.scrollWidth<=innerWidth+1, name+' 溢出 '+document.documentElement.scrollWidth);
+    if ($('filter')) {
+      $('filter').value='未命中的关键词';
+      $('filter').dispatchEvent(new Event('input'));
+      assertOK($('view').querySelector('.empty'),name+' 检索');
+    }
+  }
+  openPage('home');
+  document.querySelector('[data-status="未开始"]').click();
+  assertOK(current==='tasks' && $('state').value==='未开始','进度跳转');
+  $('state').value='全部';
+  $('state').dispatchEvent(new Event('change'));
+  $('filter').value='T-004';
+  $('filter').dispatchEvent(new Event('input'));
+  assertOK($('view').querySelectorAll('[data-task]').length===1,'筛选数量');
+  $('view').querySelector('[data-task="T-004"]').click();
+  assertOK($('detail').open && $('detailContent').innerText.includes('示例界面'),'任务详情');
+  $('close').click();
+  $('refresh').click();
+  assertOK(!$('detail').open && !$('filter').value && $('view').querySelectorAll('[data-task]').length===4,'离线重置');
+  document.body.textContent='UI-PASS-14';
+} catch(err) {
+  document.body.textContent='UI-FAIL '+String(err);
+}
+</script>
+</body>"""
+
+
+def fixture(folder):
+    app = folder / '测试'
+    page = folder / '报告.html'
+
+    def command(cwd, *args):
+        subprocess.run([sys.executable, '-B', 'aikit.py', *args], cwd=cwd, check=True,
+                       stdout=subprocess.DEVNULL, timeout=60)
+
+    command(ROOT, 'init', '--target', str(app), '--profile', 'text-reader', '--apply')
+    command(app, 'feature', '--id', '4', '--title', '示例界面', '--goal', '验证导航',
+            '--accept', '可以检索', '--depends', '-', '--apply')
+    command(app, 'dashboard', '--output', str(page))
+    return page.read_text(encoding='utf-8')
+
+
+def main():
+    browser = next((p for b in ('google-chrome', 'chromium', 'chromium-browser')
+                    if (p := shutil.which(b))), None)
+    if not browser:
+        raise SystemExit('本项测试需要安装 Chrome 或 Chromium')
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory).resolve()
+        document = fixture(folder)
+        probe = folder / 'probe.html'
+        for size, mobile in [('1440,900', 'false'), ('390,844', 'true')]:
+            body = document.replace('</body>', PROBE.replace('MOBILE_VIEW', mobile))
+            probe.write_text(body, encoding='utf-8')
+            result = subprocess.run([browser, '--headless', '--disable-gpu', '--disable-background-networking',
+                                     '--no-first-run', '--user-data-dir=' + str(folder / mobile),
+                                     '--window-size=' + size, '--dump-dom', probe.as_uri()],
+                                    capture_output=True, encoding='utf-8', errors='replace', timeout=60)
+            if result.returncode or '<body>UI-PASS-14' not in result.stdout:
+                raise SystemExit(size + ' 交互检查失败 ' + result.stdout[-300:] + result.stderr[-500:])
+            print(size, '14 个分区、导航、检索、筛选、详情、离线重置与宽度检查通过')
+
+
+if __name__ == '__main__':
+    main()

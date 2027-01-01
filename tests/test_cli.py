@@ -40,7 +40,7 @@ class CommandTests(unittest.TestCase):
                 '--next', '接着' + action, '--check', '本地文件核对', '--result', result, '--verdict', verdict]
 
     def test_help_profile_and_wizard(self):
-        self.assertIn('v2.1.0', self.cmd('--version', root=ROOT))
+        self.assertIn('v2.2.0', self.cmd('--version', root=ROOT))
         self.assertIn('退出', self.cmd(stdin='0\n', root=ROOT))
         self.cmd('typo', root=ROOT, code=2)
         self.cmd('init', '--profile', 'text-reader', '--config', 'abc', '--target', str(self.app),

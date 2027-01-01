@@ -62,3 +62,10 @@ jobs:
         run: python -B scripts/check-progress.py --json
       - name: 执行命令行回归
         run: python -B -m unittest discover -s tests -v
+      - name: 复核首页镜像、版本和交付清单
+        run: python -B maintainers/release.py --check
+      - name: 运行演示项目
+        run: python -B demo/test_demo.py -v
+      - name: 验证桌面与窄屏面板
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: python -B tests/browser_dashboard.py

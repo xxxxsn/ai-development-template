@@ -83,5 +83,36 @@
   "2.0.1": {
     "examples/README.md": "90df8d773b3539340dae787c680321d04a6597cd0a347d82342c19ba78930f17",
     "验证说明.md": "52f734308d78999bc205e1a384f4d8f2107e78cd273467260c5509fa9136cd90"
+  },
+  "2.1.0": {
+    "AGENTS.md": "fe783e3d0474834f46e7485583dd6847ba229e2845acc2b2208799fdf8a83ca8",
+    "CLAUDE.md": "431cc53cc9ff4fd60d9a77329954fdbc3eb54967fe351a9872fce3ee8bb2a6ef",
+    "aikit.py": "c49630eaec08a6ec5a9a1bf329fdbd752ee8396b7c4c05b5002379330d4d569b",
+    "examples/README.md": "02cae27bb6d0327e1a0c65bf294f8f2ab2343088d20f0df362d12ee6fb277e1d",
+    "prompts/03-继续开发.md": "e03bb140c65860f7fec2d64dbe352511b6fa3af2b0713d6cbbddbe8de524061c",
+    "prompts/08-上下文恢复.md": "ef50b87ae42867e9807d68505fdeb738fb9161a698808fb51570b25b7933cda2",
+    "prompts/09-开发收工.md": "2c51013270786501d7080d32239e8e21f70e3c25b5aa6ea365874e800a40b53c",
+    "prompts/10-跨电脑开发.md": "438e003a26478b1e49e066c62cff828963891a55bfcf8c2fa2734fe6147d8067",
+    "prompts/11-跨模型交接.md": "10cbf58f3dd4b9ef3d29764725da78fcc2c5528840fea3aab3677ad4b1633e01",
+    "prompts/12-项目全面检查.md": "0827f9aa6595ff8b687472611d68b52b74cd7d1ef4371e609a3a1e528f30efd9",
+    "prompts/15-上下文检查点.md": "c8f80d72ec00ebad93a7de8f498a14659373e502a63027e354ef28091a8bd55b",
+    "prompts/16-验证脚本排障.md": "70918b12af11a04efc872acdfd0772a17fb2aafe9963707fa97d30931d443d72",
+    "scripts/README.md": "f0502459610d0994ac01f751684361bc2e97e7046904c5d3ac35da3f24ff9f60",
+    "scripts/doctor.py": "2b10d5a28cff5e6107963eb480174885413f6f82c7c40d4f8c380776690118d7",
+    "scripts/generate-context.py": "b7d295468600381c03a57e42b2cd64b6b0cc308c16134af8cead9140a5aa5952",
+    "scripts/init-project.py": "f2dffa2d54be57f40dfbe438f91eec919efd19d44a0480a39fa05dc079bcc041",
+    "scripts/kit.py": "9002d9332b31d34ffd1ee062adb63827142063e5a31ca443e1af5edef4552108",
+    "scripts/memory.py": "013c42ba5f1d43d250a16e5a85157b4a88a37a82bfe05979f8d6c9255ce1c286",
+    "scripts/quality.py": "b4449d57c46f72ac47855516a3763b765104b616fb92fbf4a6a270d5643c48b3",
+    "scripts/save-handoff.py": "1d2842a0cf6b9c6ab384813bd91fc39b9230593f2f2d894392adb8dc2adcfb06",
+    "scripts/update-task.py": "cca6a5cdfc8bc60c18d362a98228408685a9efd5c5b49e9c3de94670ea59f61f",
+    "scripts/upgrade-legacy.json": "f281520716a5f436e63f6d25a3b6ecabe25b6785e0edd28bb9c102975c6d28d8",
+    "scripts/upgrade.py": "bd64e36ed1a2785629c9df71e9e521f26aaaac39b3edb01fd5ed255f840858cd",
+    "scripts/升级与回滚.md": "d64d45dc74b2ff1520ab13df9903c7b6cf3b847742aaa895843d888107e3ecac",
+    "scripts/换机检查.md": "eb9a36990be4f3d577b15433a6a1c387d2672f7bbbbdff72174db2ffcab8f48e",
+    "scripts/统一入口与任务恢复.md": "92a0868d3e36f8f3b77fdbe6dedc11d220735b5c36c9a0148deeaee422853878",
+    "scripts/验收关卡.md": "6b2b81fa8e536ce6cfdd3eacb4b9c7493286508bf01a00f77e0239628ae193f3",
+    "协作手册.md": "64c58fff7361a1b3a48745cc00c3ae31c35c636a0a53e2a75bb7bfa33000e09c",
+    "验证说明.md": "cb869d57658cda4fdbadf3aa6fb0f8b0bde8c4556495e6c2f736ea9091da2404"
   }
 }

@@ -147,6 +147,13 @@ def build(root, conf, rows, explicit, level, limit, warnings):
         deps = '、'.join(f'{k} {meta[k]}' for k in split(task[3])) or '无'
         core.append(f'{task[1]} · {short(task[2], 96)} · {task[4]} · 负责人 {short(task[5], 48)}\n'
                     f'依赖：{short(deps, 110)}\n验收：{short(task[6], 100)}  证据：{short(task[7], 120)}')
+        if safe(root, 'ai/team.json').is_file():
+            from team import assignments
+            assignment = assignments(root).get(key)
+            if assignment and assignment['active']:
+                core.append('协作边界 · ' + assignment['branch'] + ' · ' + assignment['worktree']
+                            + ' · 仅修改 ' + short('、'.join(assignment['scope']), 160)
+                            + ' · 共享契约 ' + (','.join(assignment['contracts']) or '无'))
         path, _, data = pointer(root, key)
         previous, issues = records(root, key, data, level == 'history')
         core.extend(issues[:2])
@@ -198,6 +205,10 @@ def build(root, conf, rows, explicit, level, limit, warnings):
                 + ' · 阻塞 ' + ('、'.join(summary['阻塞'][:8]) or '无'))
     core.append(f"项目目标：{short(project['description'], 200)}\n回复用{ai['response_language']}，注释用{ai['comment_language']}。"
                 '按 project.yaml 的开关维护文档、进度和交接。')
+    from knowledge import add_task_context
+    related_memory = add_task_context(root, key, level)
+    if related_memory:
+        core.extend(related_memory)
     if warnings:
         matches = [] if level == 'core' else [w for w in warnings if key in w or not re.search(r'T-[0-9]{3,}', w)]
         core.append(f"全项目有 {len(warnings)} 条提醒，详见 check。" + short('；'.join(matches[:3]), 250))

@@ -1,0 +1,70 @@
+name: 正式发布
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '正式版本标签，须与 RELEASE 和变更记录一致，例如 v2.2.0'
+        required: true
+        type: string
+      publish:
+        description: '确认公开发布该版本（不勾选则只预检）'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: template-manual-release
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  RELEASE_TAG: ${{ inputs.tag }}
+
+jobs:
+  preflight:
+    name: 验证版本、主分支、四项检查和压缩包
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 仅允许主分支
+        run: test "$GITHUB_REF" = "refs/heads/main"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 只读预检
+        run: python -B maintainers/release.py --remote
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  publish:
+    name: 复核并正式发布
+    if: github.ref == 'refs/heads/main' && inputs.publish == true
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 校验标签、上传压缩包与摘要并公开
+        run: python -B maintainers/release.py --publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_CONFIRMED: ${{ inputs.publish }}

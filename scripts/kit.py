@@ -396,6 +396,25 @@ def validate(root, overrides=None):
         warnings.append('存在旧项目合并建议，请核对 .ai-template/merge')
     if (root / 'AGENTS.override.md').is_file():
         warnings.append('发现覆盖入口，核对 AGENTS.override.md 的实际生效规则')
+    # 延迟加载可选扩展，只校验附加映射本身，不运行影响分析或 Git。
+    ext = 'ai/trace.json'
+    try:
+        if safe(root, ext).exists() or ext in overrides:
+            from impact import extension
+            mapping = extension(root, overrides.get(ext))
+            for key in sorted(mapping.keys() - tasks.keys()):
+                warnings.append(ext + ' 指向未登记任务 ' + key)
+    except (ValueError, TypeError, OSError, RecursionError, ImportError):
+        errors.append(ext + ' 无法校验，请检查工具、JSON 结构、重复项、字段和相对路径')
+    if 'ai/team.json' in overrides or safe(root, 'ai/team.json').exists():
+        from team import audit_team
+        audit_team(root, rows, overrides, errors, warnings)
+    if safe(root, 'ai/memory/USER_PREFERENCES.md').exists():
+        from knowledge import project_values
+        try:
+            project_values(root)
+        except (ValueError, OSError):
+            errors.append('项目偏好区损坏，请核对 ai/memory/USER_PREFERENCES.md')
     from quality import audit_quality
     audit_quality(root, rows, tr, known, errors, warnings)
     return (errors, warnings, {'项目': data['project']['name'], '焦点': fcur, '任务数': len(rows), '登记数': len(known), '追踪行': len(tr)})

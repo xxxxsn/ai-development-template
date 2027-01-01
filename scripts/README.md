@@ -17,6 +17,12 @@
 | `verify` | `quality.py` | [配置必需关卡、实际运行、复核快照](验收关卡.md) |
 | `doctor` | `doctor.py` | [离线体检、Git 上游与换机快照](换机检查.md) |
 | `upgrade` | `upgrade.py` | [升级预检、备份和回滚](升级与回滚.md) |
+| `preferences`、`prefs` | `knowledge.py preferences` | [本机设置、按字段共享、显式启用和撤销](偏好与长期记忆.md) |
+| `memory` | `knowledge.py memory` | [按任务或关键词检索，补齐旧项目缺页](偏好与长期记忆.md) |
+| `scan` | `scan.py` | [静态扫描尚未接入的目录，核实候选入口与依赖](智能项目扫描.md) |
+| `trace`、`impact` | `impact.py trace`、`impact.py impact` | [扩展映射、直接与间接影响、Git 差异](全链路追踪与变更分析.md) |
+| `team` | `team.py` | [认领、检查、更换负责人、工作树和隔离交接](多AI协作.md) |
+| `dashboard` | `dashboard.py` 与 `dashboard.html` | [本地服务、筛选和离线报告](本地项目面板.md) |
 
 | 入口 | 默认行为 | 明确写入后的影响 |
 |---|---|---|
@@ -29,6 +35,21 @@
 | save-handoff.py | 预览会话内容 | --apply 保存唯一会话并更新交接现场区、任务索引 |
 
 kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的文件白名单及校验值，不随项目派生。所有入口支持 --help。验证通过通常返回 0；结构检查发现错误、严格模式发现提醒或进度检查拒绝统计返回 1；参数、文件、配置格式或写操作预检失败通常返回 2。错误时同时查看标准输出和标准错误。CI 使用退出码，不能只看是否生成了 JSON。
+
+### 新命令的读写范围
+
+| 操作 | 默认行为 | 写入边界 |
+|---|---|---|
+| `preferences show`、`preferences show --project` | 分开查看本机值与项目共享值 | 不主动合并或上传 |
+| `preferences set`、`preferences import` | 预演要设置或共享的字段 | 加 `--apply` 后前者写个人目录，后者写项目偏好页，初始化引用需 `--use-preferences` |
+| `memory list`、`memory search`、`memory init`、`memory add` | 前两项只读，后两项预演 | `init` 和 `add` 用 `--apply` 补页或追加带来源的索引 |
+| `scan --root ../old-app` | 输出静态候选和疑点，目录可尚未接入 | `--output 首次扫描.md` 会在业务根新建报告，不需要 `--apply` |
+| `trace T-004`、`impact --changed` | 只读。前者查登记，后者需要本地 Git | 在业务项目维护真实映射，工具不写回推测的调用关系 |
+| `team list`、`team check` | 查分工与冲突，可追加任务号和变更范围 | 认领等变更需 `--apply`，`worktree --apply` 还会创建真实本地分支和目录 |
+| `handoff --isolated` | 预演任务专属交接 | 加 `--apply` 后写本任务会话和恢复索引，保留公共交接现场 |
+| `dashboard` | 启动本机只读服务，终端按 Ctrl+C 关闭 | `--output ../核对.html` 直接在工程外新建文件，不启动服务 |
+
+**路径特别提醒**　`scan --output` 相对业务根，`dashboard --output` 相对终端当前目录，`ai/trace.json` 和认领范围以业务根为起点。旁挂工程可在业务根运行 `python .ai-kit/aikit.py 命令`。扫描未接入的项目请从可信母版传 `--root`。如不确定是否会写文件，先查看具体子命令的 `--help`，不要对所有命令机械追加 `--apply`。
 
 ## 二、首次初始化
 

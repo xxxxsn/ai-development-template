@@ -134,7 +134,7 @@ def inventory(project, root, warnings, errors):
     manifests, missing_env, gaps = [], set(), []
     critical = set(required)
     # 初始化后才有升级基线。质量策略和现场按需创建，空白项目不强求。
-    for key in ('.ai-template/baseline.json', 'ai/quality.json'):
+    for key in ('.ai-template/baseline.json', 'ai/quality.json', 'ai/team.json', 'ai/trace.json'):
         try:
             optional = safe(root, key)
             if optional.is_file():
