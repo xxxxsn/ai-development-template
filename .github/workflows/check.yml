@@ -1,0 +1,63 @@
+name: 模板检查
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.10'
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: windows-latest
+            python: '3.12'
+          - os: macos-latest
+            python: '3.12'
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: 获取仓库
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 检查分发文件
+        shell: python
+        run: |
+          import hashlib
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("scripts/distribution.json").read_text(encoding="utf-8"))
+          bad = []
+          for name, digest in manifest.items():
+              content = Path(name).read_text(encoding="utf-8").encode("utf-8")
+              if hashlib.sha256(content).hexdigest() != digest:
+                  bad.append(name)
+          print("校验文件数", len(manifest), "异常", bad)
+          if not manifest or bad:
+              raise SystemExit(1)
+      - name: 检查项目
+        run: python -B scripts/check-project.py
+      - name: 检查进度
+        run: python -B scripts/check-progress.py --json
+      - name: 执行命令行回归
+        run: python -B -m unittest discover -s tests -v
