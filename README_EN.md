@@ -1,8 +1,16 @@
-# AI Development Template v2.2.3 · English quick start
+# AI Development Template v2.3.0 · English quick start
 
 [中文完整教程](README.md) · [Releases](https://github.com/xxxxsn/ai-development-template/releases/latest) · [Changelog](CHANGELOG.md)
 
 Keep project decisions, tasks, handoffs and test evidence in the repository so that Claude Code, Codex or a teammate can resume work from the same files. The main guide, command output and generated documents are primarily in Chinese. If you are still exploring an idea, [start with a prototype](#turn-a-rough-idea-into-one-testable-development-task). The rest of this guide covers the first coding session, a return visit and a move to another machine.
+
+## Resume a project in v2.3.0
+
+Run `python aikit.py resume` inside the actual project, then open the home panel with `python aikit.py dashboard`. The three handoff prompts are also available as `resume --mode continue`, `resume --mode move` and `resume --mode switch`. Inspect the project information before sending it to an assistant. The panel stays local.
+
+Use `product progress` for evidence and next steps. `product record` registers an existing prototype, reviewed documents or an authorized copy of an assessment. The assessment stays in the conversation until you decide to save it. After changing a file, review affected evidence again. For a project with a live approved baseline, `product diff` shows the independent candidate and affected tasks. Withdrawal preserves history. Restoring an old design creates a fresh candidate that requires approval.
+
+Before moving, export a `doctor` snapshot and transfer the permitted project files separately. A v2 snapshot includes a product digest. Run `doctor --compare` on the other machine and resolve missing or changed materials before continuing. See the [Chinese walkthrough](README.md#design-journal) and [handoff guide](scripts/AI上下文恢复与迁移指南.md).
 
 ## Start a disposable project
 
@@ -58,7 +66,7 @@ When moving computers, transfer your intended work through your usual reviewed w
 
 ## Turn a rough idea into one testable development task
 
-The **AI 产品经理** workspace in v2.2.3 contains six independent prompts for Claude Code and Codex. The prompts and on-screen examples are in Chinese. You can add your own instructions in the assistant, including your preferred response language. The workspace does not require an API key, send messages, read conversations or authorize changes.
+The **AI 产品经理** workspace in v2.3.0 contains six independent prompts for Claude Code and Codex. The prompts and on-screen examples are in Chinese. You can add your own instructions in the assistant, including your preferred response language. The workspace does not require an API key, send messages, read conversations or authorize changes.
 
 ### Open the workspace
 
@@ -101,7 +109,7 @@ Carry the prototype, change notes, confirmation record, design files, audit find
 
 Teams using formal review should run `python aikit.py product status` in the project workspace and follow the [review guide](README.md#product-review). Prepare a matching plan and HTML file according to the [product manual](scripts/AI产品经理.md). Use `python aikit.py product pair --plan ../review/plan.json` to inspect the required markers before importing. A copied prompt cannot change a review status. The independent library of **40 everyday scenarios** is available with `python aikit.py prompt list`. See the [prompt guide](scripts/AI提示词中心.md) for project-aware templates.
 
-## Explore v2.2.3 and assess an upgrade
+## Explore v2.3.0 and assess an upgrade
 
 Use `python aikit.py COMMAND --help` with `preferences`, `memory`, `scan`, `trace`, `impact`, `dashboard` or `team` for personal settings, durable project notes, repository inventory, traceability, change review, a local dashboard and coordination across tasks.
 

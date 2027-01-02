@@ -23,6 +23,10 @@
 
 项目支持 `product` 命令时先核对 `python aikit.py product status`。启用审核后，只有 `ready` 且 `product check` 通过才进入确认范围内的任务。使用 `scripts/AI产品经理.md` 核对一轮反馈、送审、批准和建档的区别，不代替用户确认。需要快捷指令可用 `python aikit.py prompt list` 或面板查看 40 份场景。切换助手仍遵守同一审批和项目范围。
 
+## 设计进度和恢复
+
+在实际项目执行 `python aikit.py resume`、`python aikit.py product progress`。核查设计证据与当前版本是否一致。只有用户另行允许，才保存只读报告及相应的 `product record`，不得虚填问题数。受阻时使用 `product action check` 的只读流程。存在独立候选时核对 `product diff`，仍以生效版范围为准。切换助手和电脑前见[恢复指南](scripts/AI上下文恢复与迁移指南.md)。
+
 ## 切换会话时
 
 - 先按共用约定判断母版、项目根和独立协作目录。旧项目先核对实际入口与可用命令。需要了解陌生代码时从可信母版扫描，不直接执行陌生项目的脚本。

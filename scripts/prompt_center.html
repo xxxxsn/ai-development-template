@@ -259,7 +259,7 @@ const cleanIds=a=>Array.isArray(a)?Array.from(new Set(a.filter(n=>Number.isSafeI
 let fav=cleanIds(db.fav),recent=cleanIds(db.recent).slice(0,12),copies=Number.isSafeInteger(db.copies)?db.copies:0;
 let tool=tools.includes(db.tool)?db.tool:'Claude Code',mode=modes.includes(db.mode)?db.mode:'标准';
 // 只按模型中的真实任务和审批状态推荐。缺少产品状态时按待核实处理。
-const gate=!['inactive','ready'].includes(D.product?.status);
+const gate=!!gateReason;
 const firstTask=D.mother?'':[D.next,D.focus].find(id=>D.tasks.some(t=>t.任务===id))||'';
 const firstScene=gate?19:D.mother?1:D.errors.length?12:D.tasks.some(t=>t.任务===firstTask&&t.状态==='待验收')?32:3;
 let taskId=firstTask,sceneId=firstScene,tab='全部',category='',term='',timer,foldList=false;
@@ -354,8 +354,8 @@ function generate(){
  if(unknownTask())return '所填编号未列入当前产品基线。只核对已确认范围与任务映射，不实施开发。';
  if(planning()){
   const topic=sceneId<=40?'「'+scene().title+'」':'当前个人模板所涉及的事项';
-  const lines=[(outsideBaseline()?'所选任务未登记在当前产品基线。':'产品尚未放行。')+'请仅围绕'+topic+'给出规划、缺少的条件和下一步评审建议。','不执行开发、修改业务文件或任务、提交、联网及部署，不代替用户批准。'];
-  if(mode!=='极简')lines.push('先用 '+scopeCommand+' product status 检查当前修订和确认状态，说明尚未确认的用户行为和边界。');
+  const lines=[(outsideBaseline()?'所选任务未登记在当前产品基线。':gateReason)+'请仅围绕'+topic+'给出规划、缺少的条件和下一步评审建议。','不执行开发、修改业务文件或任务、提交、联网及部署，不代替用户批准。'];
+  if(mode!=='极简')lines.push('先用 '+scopeCommand+' product status 和 '+scopeCommand+' product progress 检查修订、确认状态与待核实的问题。');
   if(mode==='完整')lines.push('检查原始想法、操作流程、模拟数据与用户反馈是否一致，列出需回到原型复核的交互入口、成功与失败路径、验收条件及证据缺口。');
   return lines.join('\n');
  }
@@ -443,12 +443,12 @@ detail=function(id){
 };
 function recommend(){
  const t=[1,2,18].includes(sceneId)?null:job(),blocked=t&&locks().length>0;
- const recommended=gate||outsideBaseline()?[19,20,21,22]:!t?[1,2,3,10]:blocked?[33,7,14,8]:t.状态==='待验收'?[32,3,31,9]:[4,21,30,3];
- const hint=outsideBaseline()?'该任务未登记在当前基线，请先核对范围。':gate?'当前仅可做产品规划、设计和原型审核。':!t?'不带入任务快照。发送前请检查所在工作区。':blocked?'需先核对 '+locks().join('、')+' 的完成情况。':t.状态==='待验收'?'建议核对最新证据，补齐尚未验证的条件。':'建议先核对任务范围与验收条件。';
+ const recommended=gate&&designHeld&&!productHeld?[20,21,24,25]:gate||outsideBaseline()?[19,20,21,22]:!t?[1,2,3,10]:blocked?[33,7,14,8]:t.状态==='待验收'?[32,3,31,9]:[4,21,30,3];
+ const hint=outsideBaseline()?'该任务未登记在当前基线，请先核对范围。':gate?gateReason+'请核对设计资料、未解决的问题和当前审核依据。':!t?'不带入任务快照。发送前请检查所在工作区。':blocked?'需先核对 '+locks().join('、')+' 的完成情况。':t.状态==='待验收'?'建议核对最新证据，补齐尚未验证的条件。':'建议先核对任务范围与验收条件。';
  $('pcSuggest').innerHTML='<div class="pcSpark">'+ico('spark')+'</div><div class="pcWhy"><b>'+(t?e(t.任务)+' · '+e(t.名称):'通用场景推荐')+'</b>'+(t?'<span class="pcTag">'+e(t.状态)+'</span>':'')+'<p>'+e(hint)+'</p></div><div class="pcPills">'+recommended.map(n=>btn('recommend',e(({19:'需求分析',20:'产品文档',21:'功能设计',22:'交互原型',32:'任务验收',35:'完成度审计',9:'开发收工',4:'指定开发',33:'一致性检查',14:'协作规划',30:'单元测试',1:'新建项目',2:'已有项目',10:'换电脑'})[n]||find(n).title),'pcPill'+(n===sceneId?' active':''),'','data-id="'+n+'"')).join('')+'</div>';
 }
 function center(){
- $('view').innerHTML='<div class="pcRoot">'+(gate?'<div class="pcSafety">产品流程尚未放行。场景 19 至 25 可用于设计，其他场景仅提供规划说明。 <a class="link" href="#product">查看 AI 产品经理</a></div>':'')+'<div id="pcSuggest"></div><div class="pcLayout"><section class="pcPanel pcLibrary" aria-label="场景库"><div id="pcLibTop"><div class="pcLine"><b>场景库 <span id="pcNumber"></span></b>'+btn('fold','展开场景','link','search','id="pcFold"')+'</div><div id="pcTools"><label class="pcSearch">'+ico('search')+'<input type="search" id="pcQ" value="'+e(term)+'" aria-label="搜索提示词" placeholder="搜索场景、关键词或编号"><kbd>/</kbd></label><div id="pcTabs"></div><select id="pcCat" aria-label="按分类筛选"><option value="">全部分类</option>'+opts(categories.map(g=>g[0]).concat(['我的模板']),category)+'</select></div></div><div id="pcItems"></div></section><section class="pcPanel" id="pcEditor" aria-label="提示词编辑器"></section></div></div>';
+ $('view').innerHTML='<div class="pcRoot">'+(gate?'<div class="pcSafety">'+e(gateReason)+'场景 19 至 25 可用于设计，其他场景仅提供规划说明。 <a class="link" href="#product">查看 AI 产品经理</a></div>':'')+'<div id="pcSuggest"></div><div class="pcLayout"><section class="pcPanel pcLibrary" aria-label="场景库"><div id="pcLibTop"><div class="pcLine"><b>场景库 <span id="pcNumber"></span></b>'+btn('fold','展开场景','link','search','id="pcFold"')+'</div><div id="pcTools"><label class="pcSearch">'+ico('search')+'<input type="search" id="pcQ" value="'+e(term)+'" aria-label="搜索提示词" placeholder="搜索场景、关键词或编号"><kbd>/</kbd></label><div id="pcTabs"></div><select id="pcCat" aria-label="按分类筛选"><option value="">全部分类</option>'+opts(categories.map(g=>g[0]).concat(['我的模板']),category)+'</select></div></div><div id="pcItems"></div></section><section class="pcPanel" id="pcEditor" aria-label="提示词编辑器"></section></div></div>';
  $('pcQ').oninput=ev=>{term=ev.target.value;renderList(false)};
  $('pcCat').onchange=ev=>{category=ev.target.value;renderList(false)};
  renderList(true);editor();

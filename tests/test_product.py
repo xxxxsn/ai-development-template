@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from product import pairing, DOCUMENTS
+from product import compare_versions, pairing, DOCUMENTS
 from product_prompts import PROMPTS, STAGES, EXAMPLES, payload, script_json
 
 
@@ -262,6 +262,115 @@ class ProductTests(unittest.TestCase):
         index = self.project / 'ai/product.json'
         index.unlink()
         self.assertEqual(self.status(False), 'invalid')
+
+    def test_indirect_impact_and_explicit_changes(self):
+        active = dict(tasks={'F-001': 'T-004', 'F-003': 'T-005'}, prototype='a')
+        board = [['T-004', '', '', '-', '已完成'], ['T-005', '', '', 'T-009', '未开始'],
+                 ['T-009', '', '', 'T-004', '已完成']]
+        draft = dict(prototype='b', revision=2, status='draft')
+        requested = compare_versions(active, self.p, dict(draft, affected=['F-001']), self.p, board)
+        self.assertEqual(requested['affected'], ['T-004', 'T-005'])
+        self.assertEqual(requested['blocked'], ['T-005'])
+        self.assertEqual(requested['retained'], [])
+        for field in ('platform', 'constraints'):
+            proposal = dict(self.p, **{field: '已更改'})
+            self.assertEqual(compare_versions(active, self.p, draft, proposal, board)['blocked'], ['T-005'])
+
+    def test_candidate_impact_cannot_suspend_existing_work(self):
+        self.ready()
+        board = self.project / 'ai/TASK_BOARD.md'
+        # 这里用没有启动依赖的测试任务，模拟已在进行的业务功能。
+        board.write_text(self.text('ai/TASK_BOARD.md').replace('T-002,T-003', '-'), encoding='utf-8')
+        self.run_cli('task', 'T-004', '--state', '进行中', '--owner', '甲', '--next', '处理查询', '--apply')
+        self.p['features'][0]['acceptance'] += '支持按名称搜索'
+        self.snapshot()
+        preview = self.send()
+        self.assertIn('阻止切换的未结任务 T-004', preview)
+        self.assertNotIn('pending', self.text('ai/product.json'))
+        self.send('--apply')
+        self.send('--apply', ok=False)
+        info = json.loads(self.product('status', '--json'))
+        self.assertEqual((info['revision'], info['status']), (1, 'ready'))
+        self.assertEqual((info['pending']['revision'], info['pending']['status']), (2, 'draft'))
+        diff = json.loads(self.product('diff', '--json'))
+        self.assertEqual(diff['affected'], ['T-004'])
+        self.assertEqual(diff['retained'], ['T-005'])
+        self.assertNotIn('支持按名称搜索', json.dumps(diff, ensure_ascii=False))
+        self.approve(2)
+        self.assertEqual(json.loads(self.product('status', '--json'))['pending']['status'], 'approved')
+        before = self.text('ai/product.json')
+        for flags in ((), ('--apply',)):
+            self.assertIn('不能切换', self.product('prepare', '--revision', '2', *flags, ok=False))
+        self.assertEqual(before, self.text('ai/product.json'))
+        self.assertFalse((self.project / 'docs/00-project/product/v002/TASKS.md').exists())
+        # 候选获批不改变旧版审批、任务流转与验收资格。
+        self.run_cli('task', 'T-004', '--state', '待验收', '--next', '测试原范围', '--apply')
+        self.product('prepare', '--revision', '2', '--apply', ok=False)
+        args = ('withdraw', '--revision', '2', '--reason', '本轮只做原范围')
+        self.product(*args)
+        self.assertEqual(before, self.text('ai/product.json'))
+        self.product(*args, '--apply')
+        self.assertIn('本轮只做原范围', self.text('docs/00-project/product/v002/WITHDRAWN.md'))
+        self.assertTrue((self.project / 'docs/00-project/product/v002/approval.json').exists())
+        self.assertEqual(json.loads(self.product('status', '--json'))['pending'], {})
+        self.product('prepare', '--revision', '2', '--apply', ok=False)
+        self.product('restore', '--revision', '2', '--apply')
+        self.assertEqual(json.loads(self.product('diff', '--json'))['revision'], 3)
+        self.product('prepare', '--revision', '3', '--apply', ok=False)
+        self.assertFalse((self.project / 'docs/00-project/product/v003/approval.json').exists())
+
+    def test_reuse_preserves_working_copy_and_original_trace(self):
+        self.ready()
+        self.p['features'][1]['priority'] = 'P0'
+        self.snapshot()
+        path = self.project / 'docs/02-features/F-004.md'
+        path.write_text(self.text('docs/02-features/F-004.md') + '\n人工补充内容\n', encoding='utf-8')
+        work = path.read_bytes()
+        old = self.text('docs/00-project/TRACEABILITY.md')
+        self.send('--apply')
+        self.approve(2)
+        self.product('prepare', '--revision', '2', '--apply')
+        self.assertEqual(path.read_bytes(), work)
+        info = json.loads(self.product('status', '--json'))
+        self.assertEqual((info['revision'], info['status'], info['pending']), (2, 'ready', {}))
+        self.assertEqual(info['tasks'], {'F-001': 'T-004', 'F-002': 'T-006', 'F-003': 'T-005'})
+        trace = self.text('docs/00-project/TRACEABILITY.md')
+        for row in old.splitlines():
+            if 'T-004' in row or 'T-005' in row:
+                self.assertIn(row, trace)
+        self.assertIn('v002/prototype.html', trace)
+        self.product('restore', '--revision', '1', '--apply')
+        self.assertIn('调整 F-002 priority', self.product('diff'))
+        self.assertEqual(json.loads(self.product('diff', '--json'))['blocked'], ['T-006'])
+        self.approve(3)
+        self.run_cli('task', 'T-006', '--state', '已取消', '--note', '测试中确认撤回导出需求',
+                     '--next', '检查候选', '--apply')
+        self.product('prepare', '--revision', '3', '--apply')
+        self.product('check')
+        self.run_cli('check')
+        self.assertEqual(json.loads(self.product('status', '--json'))['tasks'],
+                         {'F-001': 'T-004', 'F-003': 'T-005'})
+        self.assertEqual(path.read_bytes(), work)
+        old_proto = self.project / 'docs/00-project/product/v001/prototype.html'
+        old_proto.write_bytes(old_proto.read_bytes() + b' ')
+        self.assertEqual(self.status(False), 'stale')
+
+    def test_pending_scope_and_damage_are_isolated(self):
+        self.ready()
+        self.send('--affected', 'F-002', '--apply', ok=False)
+        self.assertIn('方案功能字段无差异', self.send())
+        self.send('--affected', 'F-001', '--apply')
+        self.assertEqual(json.loads(self.product('diff', '--json'))['blocked'], ['T-004'])
+        damaged = self.project / 'docs/00-project/product/v002/prototype.html'
+        damaged.write_bytes(damaged.read_bytes() + b' ')
+        self.approve(2, ok=False)
+        self.product('diff', ok=False)
+        info = json.loads(self.product('status', '--json'))
+        self.assertEqual((info['status'], info['pending']['status']), ('ready', 'stale'))
+        self.product('withdraw', '--revision', '1', '--reason', '编号不对', '--apply', ok=False)
+        self.product('withdraw', '--revision', '2', '--reason', '材料损坏', '--apply')
+        self.product('restore', '--revision', '2', '--apply', ok=False)
+        self.assertEqual(self.status(), 'ready')
 
     def test_original_files_preserved_and_conflict_atomic(self):
         self.run_cli('feature', '--id', '19', '--title', '旧业务', '--goal', '原有', '--accept', '保留', '--apply')

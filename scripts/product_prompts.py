@@ -88,7 +88,13 @@ _TEXT = {
 除非另行明确授权，不进行破坏性操作、真实数据变更、付费调用、外部发送、提交、推送、部署或发布。""",
 }
 
-PROMPTS = {key: body + '\n\n' + _COMMON + ('' if key == 'develop' else ' ' + _DESIGN)
+_REGISTER = {
+    'create': '普通项目若已有支持 product progress 的协作工具，交付时告知原型版本、协作根相对路径和 product record create 预演方式。只有另获登记许可才写入索引。',
+    'revise': '已有协作工具时核对 product progress 的版本，普通项目给出 product record revise 预演方式，首份登记用 create。正式审核中按独立候选流程操作。不得自动登记或批准。',
+    'docs': '已接入模板时核对 product progress，列出文档相对路径和 product record docs 预演方式。仅在真实确认和登记授权齐备时登记。不得用预演代替审批。',
+    'develop': '若工具支持 product progress，请核对当前生效版本和待审候选。所需证据不完整、记录已过期或仍有阻止开工的问题时只给出修复顺序。',
+}
+PROMPTS = {key: body + ('\n\n' + _REGISTER[key] if key in _REGISTER else '') + '\n\n' + _COMMON + ('' if key == 'develop' else ' ' + _DESIGN)
            for key, body in _TEXT.items()}
 
 STAGES = [
@@ -257,9 +263,25 @@ EXAMPLES = [
 ]
 
 
+def save_review(key, title):
+    return f"""请在我另行允许保存后，把刚才的{title}结果写入当前项目。此提示词不构成写入、确认原型或开工的授权。找不到报告原文、被核对的真实版本或保存许可时，先指出缺少什么，不猜测或补造结论。
+1. 确认协作根、原型相对路径与版本，列清检查时间、范围、依据文件、已验证与未验证项。保留每个问题的复现方式、影响、依据位置、处理建议和复查条件，逐条标明待决定、已修复或未验证。去掉凭据与非必要私人信息。
+2. 把本轮报告另存到项目约定的独立 Markdown 文件，不覆盖历史。明确未解决问题总数，阻止本轮实施的未验证项也计入。不能把不确定的数量填成零。
+3. 如有 AI 通用开发模板，先运行 python aikit.py product progress 和 product status。若使用 .ai-kit，在协作根执行。普通项目需要先核实已登记的原型{ '及开发文档' if key == 'audit' else '' }。当文件或版本已变化时暂停，重新评审。核对后用 python aikit.py product record {key} --version 实际版本 --file 报告相对路径 --issues 未解决数 预演，授权范围包含登记时再附 --apply 保存。没有该工具时按项目原约定归档并在交接中写明路径。
+4. 回复报告和归档路径、版本、问题数、下一步。不改动原件，不批准、不修改业务代码、不提交或推送。"""
+
+
+ACTIONS = {
+    'gaps': save_review('gaps', '遗漏检查'),
+    'audit': save_review('audit', '一致性核对'),
+    'check': """请仅进行开工前只读检查。先核对真实项目目录、助手规则、看板和交接。有模板时运行 python aikit.py product status、python aikit.py product progress 和 python aikit.py check。若使用旁挂目录，在 .ai-kit 内执行。核对当前生效版本和候选版本，定位原型、确认依据、开发文档、核对报告、未解决问题和任务依赖。列出缺少的文件与阻塞原因，给出下一步及待我确认的具体事项。不要修改任何文件、记录审批、执行开发、提交、推送或部署。""",
+    'fix': """请先读取当前有效版本、原型、设计依据和最近的检查报告，按证据列出冲突双方、影响和建议的修正顺序。缺少材料或用户决定时先停下。仅在我另外指定可修改的工作文档和范围后才修正，保留已确认原件和历史报告，不改业务代码。修正后逐项复查，区分已解决、未解决、未验证，列明需要重新登记、审核的文件。不代替我确认或开工。""",
+}
+
+
 def payload():
     """只含工具发行时的静态内容。此函数没有项目路径或用户输入参数。"""
-    return {'productPrompts': PROMPTS, 'productStages': STAGES, 'productExamples': EXAMPLES}
+    return {'productPrompts': PROMPTS, 'productStages': STAGES, 'productExamples': EXAMPLES, 'productActions': ACTIONS}
 
 
 def script_json(data):

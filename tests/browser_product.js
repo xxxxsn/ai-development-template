@@ -15,7 +15,7 @@
  const stage=i=>click('#pmStages [data-n="'+i+'"]');
  const width=label=>{
   check(document.documentElement.scrollWidth<=innerWidth+1,'页面超宽 '+label);
-  for(const el of all('#pmStages,#pmWork,.heroContent,#pmExamples,#pmModal[open],#pmModal[open] .dialogbody')){
+  for(const el of all('#resume[open],#resume[open] #resumeBody,#pmProgress:not([hidden]),#pmStages,#pmWork,.heroContent,#pmExamples,#pmModal[open],#pmModal[open] .dialogbody')){
    check(el.scrollWidth<=el.clientWidth+1,'容器超宽 '+label+' '+(el.id||el.className));
   }
  };
@@ -25,7 +25,7 @@
   check(find('#intro').innerText.includes('Claude Code')&&find('#intro').innerText.includes('Codex'),'工具说明');
  }else{
   check(!find('#model')&&!find('#pmNav')&&document.body.classList.contains('pmStandalone'),'独立页模式');
-  check(Object.keys(model).sort().join(',')==='productExamples,productPrompts,productStages','独立版只含通用资料');
+  check(Object.keys(model).sort().join(',')==='productActions,productExamples,productPrompts,productStages','独立版只含通用资料');
  }
  check(find('#pmReview').hidden,'未启用审核时隐藏状态框');
  check(stages.map(s=>s.key).join(',')===keys.join(',')&&stages.map(s=>s.nav).join(',')===titles.join(','),'六个阶段');
@@ -39,6 +39,13 @@
   check(find('#pmArt svg')&&find('#pmStep').innerText.includes('0'+(i+1)),'阶段插图和编号 '+keys[i]);
  };
  selected(0);
+ check(!!model.productActions.gaps&&!!model.productActions.audit,'报告保存提示词');
+ if(embedded){
+  check(!find('#pmProgress').hidden&&all('#pmStages .pmState').length===6,'项目进度');
+  click('#pmEvidence');check(all('#pmDb .pmPath').length===6,'六阶段依据');
+  width('查看依据');click('#pmClose');
+  click('#pmSuggest');selected(model.design.next);
+ }else check(find('#pmProgress').hidden,'独立工作台不含项目现场');
  click('#pmHelp');check(find('#pmModal').open&&all('#pmDb .guide').length===6,'使用指南');
  width('指南');click('#pmDf [data-close]');check(!find('#pmModal').open,'退出使用指南');
  const writes=[];
@@ -87,6 +94,25 @@
   }
   check(writes.length===42,'主按钮三十次、全文六次、清单六次');
   click('#pmClose');
+  for(const i of [2,4]){
+   stage(i);
+   const expected=model.productActions[keys[i]];
+   check(!find('#pmSave').hidden,'保存报告入口');
+   click('#pmRecord');check(writes[writes.length-1]===expected,'保存报告正文');
+   click('#pmReadRecord');check(find('#pmFull').textContent===expected,'预览保存提示词');
+   click('#pmDf [data-copy]');check(writes[writes.length-1]===expected,'保存报告预览复制');
+   width('报告保存');click('#pmClose');
+  }
+  if(embedded){
+   openPage('home');click('#resumeOpen');
+   check(find('#resume').open&&find('#resumeFacts').textContent.includes(model.project.name),'首页恢复详情');
+   for(const key of ['continue','move','switch']){
+    click('[data-resume="'+key+'"]');
+    const expected=model.resume.prompts[key];
+    check(expected&&expected===writes[writes.length-1]&&find('#resumePrompt').value===expected,'恢复正文 '+key);
+   }
+   width('恢复详情');click('#resumeClose');openPage('product');
+  }
   // 模拟浏览器禁用异步接口，检查原生选区的实际内容。
   navigator.clipboard.writeText=()=>{throw Error('拒绝访问')};
   let selectedText='';
@@ -100,6 +126,15 @@
   check(!find('#pmRoot textarea'),'临时选区清理');
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});
   document.execCommand=()=>false;
+  stage(4);click('#pmRecord');
+  check(find('#pmFull').textContent===model.productActions.audit&&String(getSelection())===model.productActions.audit,'手动复制保存提示词');
+  click('#pmClose');
+  if(embedded){
+   openPage('home');click('#resumeOpen');click('[data-resume="move"]');
+   const manual=find('#resumePrompt');
+   check(find('#resumePreview').open&&manual.value.slice(manual.selectionStart,manual.selectionEnd)===model.resume.prompts.move,'手动复制恢复提示词');
+   width('手动恢复');click('#resumeClose');openPage('product');
+  }
   stage(3);click('#pmCopy');
   checkPreview(3);
   check(find('#pmDb .warm').textContent.includes('Ctrl+C')&&String(getSelection())===model.productPrompts.docs,'手动复制');

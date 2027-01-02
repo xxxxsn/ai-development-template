@@ -13,7 +13,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from kit import (BOARD, COLUMNS, FOCUS, HANDOFF, HEAD, REG, REGISTER, ROOT, TRACE,
-                 dump, linklike, load, read, safe, split, table)
+                 dump, linklike, load, pairs, read, safe, split, table)
 
 # 工具版本从业务目录之外的受信 PATH 获取。不能借版本检查运行项目包装器。
 TOOLS = {
@@ -105,6 +105,112 @@ def env_keys(file, require_value):
     return keys
 
 
+# 设计目录收纳通用流程的版本记录。正式审批和设计登记可分别启用。
+PRODUCT_INDEXES = ('ai/product.json', 'ai/design.json')
+PRODUCT_DIRS = ('docs/00-project/product', 'docs/00-project/design', 'docs/03-prototype')
+
+
+def env_path(name):
+    return name.lower() == '.env' or name.lower().startswith('.env.')
+
+
+def product_file(rel):
+    return (rel in PRODUCT_INDEXES or any(rel.startswith(d + '/') for d in PRODUCT_DIRS)) and not env_path(rel.split('/')[-1])
+
+
+def product_inventory(root, required, warnings, errors):
+    """仅输出一个汇总值。普通原型、审核材料、历史和用户登记的外部位置一起核对。"""
+    files = set()
+    complete = True
+
+    immutable = {}
+
+    def need(rel):
+        path = safe(root, rel)
+        if env_path(path.name):
+            raise ValueError()
+        files.add(path)
+        required.add(path)
+
+    try:
+        for index in PRODUCT_INDEXES:
+            if safe(root, index).exists():
+                need(index)
+        if root / 'ai/design.json' in files or safe(root, 'docs/00-project/design').exists():
+            from design import evidence_paths, immutable_files
+            immutable = immutable_files(root)
+            for rel in evidence_paths(root):
+                need(rel)
+    except (ValueError, TypeError, OSError, KeyError, ImportError, RecursionError):
+        errors.append('设计索引或登记路径无法核查，请检查 ai/design.json、ai/product.json 与原件')
+        complete = False
+
+    # 独立遍历，避免业务扫描的跳过规则漏掉 dist 等目录中的演示稿。
+    # 历史目录也参与检查，审核原件不会进入终端或快照。
+    def fail(exc):
+        raise exc
+
+    for name in PRODUCT_DIRS:
+        try:
+            base = safe(root, name)
+            if not base.exists():
+                continue
+            if not base.is_dir():
+                raise ValueError()
+            for folder, children, names in os.walk(base, onerror=fail, followlinks=False):
+                parent = Path(folder)
+                if '.git' in children or '.git' in names or any(linklike(parent / c) for c in children):
+                    raise ValueError()
+                if (name == 'docs/00-project/product' and parent.parent == base
+                        and re.fullmatch('v[0-9]+', parent.name)):
+                    for part in ('plan.json', 'prototype.html', 'REVIEW.md'):
+                        need((parent / part).relative_to(root).as_posix())
+                for fn in names:
+                    if env_path(fn):
+                        continue
+                    need((parent / fn).relative_to(root).as_posix())
+        except (ValueError, OSError):
+            complete = False
+            errors.append(name + ' 含不可读内容、链接或嵌套仓库，无法完整核对产品资料')
+
+    from product import summary
+    review = summary(root)
+    if review['status'] in ('invalid', 'stale'):
+        complete = False
+        errors.append('产品审核记录不完整或已变化，请运行 product status 并核对原件')
+    if (review.get('pending') or {}).get('status') in ('invalid', 'stale'):
+        complete = False
+        warnings.append('待审版本发生变更，先核对 product diff 和送审材料再迁移')
+
+    total = 0
+    digest = hashlib.sha256()
+    for path in sorted(files, key=lambda f: f.relative_to(root).as_posix()):
+        try:
+            rel = path.relative_to(root).as_posix()
+            item = safe(root, rel)
+            if not item.is_file() or item.stat().st_nlink != 1:
+                raise ValueError()
+            size = item.stat().st_size
+            total += size
+            if size > 16 * 1024 * 1024 or total > 256 * 1024 * 1024:
+                raise ValueError()
+            with item.open('rb') as f:
+                data = f.read(size + 1)
+            if len(data) != size:
+                raise ValueError()
+            if path.suffix.lower() in ('.json', '.html', '.htm', '.md', '.txt', '.yaml', '.yml'):
+                data = data.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n').encode()
+            fingerprint = hashlib.sha256(data)
+            if rel in immutable and fingerprint.hexdigest() != immutable[rel]:
+                errors.append('历史原型或归档报告与登记的内容不符，请核对 ' + show(rel))
+                complete = False
+            digest.update(rel.encode() + b'\0' + fingerprint.digest())
+        except (OSError, ValueError):
+            complete = False
+            errors.append('产品资料缺失、不可读、含链接、过大或读取时有变化，请核对 ' + show(rel))
+    return len(files), digest.hexdigest() if complete else None
+
+
 def inventory(project, root, warnings, errors):
     """不读取业务源代码示例的内容。锁文件与依赖声明仅作本机汇总指纹。"""
     required = {root / k for k in ('AGENTS.md', 'CLAUDE.md', 'project.yaml', BOARD, FOCUS, HANDOFF, TRACE, REGISTER)}
@@ -123,6 +229,7 @@ def inventory(project, root, warnings, errors):
     except (ValueError, OSError, TypeError, KeyError, RecursionError):
         standards = set()
         errors.append('项目配置或追踪记录无法完整读取，请先运行 check-project 检查')
+    product_count, product_hash = product_inventory(root, required, warnings, errors)
     wanted = {'git'}
     if standards.intersection({'java', 'spring-boot', 'mybatis-plus', 'android'}):
         wanted.update(('java', 'javac'))
@@ -214,6 +321,7 @@ def inventory(project, root, warnings, errors):
         'manifest_hash': digest.hexdigest() if not gaps else None,
         'missing_env': sorted(k for k in missing_env if not re.search(r'(?i)(?:^ghp_|^github_pat_|^sk_|[a-z0-9]{40,})', k)),
         'sidecar': root != project,
+        'product_count': product_count, 'product_hash': product_hash,
     }
     missing = [p for p in required if not p.is_file() or linklike(p)]
     if missing:
@@ -338,9 +446,22 @@ def git_report(project, critical, absent, expect, remote, warnings, errors):
         errors.append('无法读取 HEAD 文件树，关键文件是否在提交中未知')
         return info
     committed = set(tree.split('\0'))
+    # 稀疏检出或某些索引标记会使 Git 工作区看似干净，单独核对 HEAD 中的产品文件。
+    for name in sorted(k for k in committed if product_file(k.removeprefix('.ai-kit/'))):
+        if project / name in absent:
+            continue
+        path = project / name
+        try:
+            present = safe(project, name).is_file()
+        except (ValueError, OSError):
+            present = False
+        if not present:
+            critical.discard(path)
+            flag(path, 'HEAD 中的产品资料在本机缺失或为链接')
+            errors.append('产品文件缺失，请核对删除、稀疏检出和当前版本 ' + show(name))
     # 文件被删时 os.walk 看不到它。结合索引和 HEAD 找回删除的关键路径。
     for name, status in records.items():
-        if 'D' not in status or name not in committed:
+        if 'D' not in status or name not in committed or product_file(name.removeprefix('.ai-kit/')):
             continue
         p = project / name
         file = p.name.lower()
@@ -361,16 +482,20 @@ def git_report(project, critical, absent, expect, remote, warnings, errors):
 
 def snapshot(report):
     env = report['environment']
-    return {'schema': 1, 'head': report['git']['head'],
+    return {'schema': 2, 'head': report['git']['head'], 'product_hash': env['product_hash'],
             **{key: env[key] for key in ('system', 'architecture', 'tools', 'manifest_hash')}}
 
 
-def compare(file, current, warnings):
+def compare(file, current, warnings, errors):
     if linklike(file) or not file.is_file() or file.stat().st_size > 65536:
         raise ValueError()
-    old = json.loads(file.read_text(encoding='utf-8-sig'))
-    if (not isinstance(old, dict) or old.keys() != current.keys()
-            or type(old['schema']) is not int or old['schema'] != 1
+    old = json.loads(file.read_text(encoding='utf-8-sig'), object_pairs_hook=pairs)
+    if not isinstance(old, dict) or type(old.get('schema')) is not int or old['schema'] not in (1, 2):
+        raise ValueError()
+    legacy = old['schema'] == 1
+    if (old.keys() != (current.keys() - {'product_hash'} if legacy else current.keys())
+            or old.get('product_hash') is not None and (not isinstance(old['product_hash'], str)
+                or not re.fullmatch('[a-f0-9]{64}', old['product_hash']))
             or not isinstance(old['tools'], dict) or not set(old['tools']) <= {'python', *TOOLS}
             or not {'python', 'git'} <= set(old['tools'])
             or any(not isinstance(old[k], str) for k in ('system', 'architecture'))
@@ -387,6 +512,11 @@ def compare(file, current, warnings):
                  if old['tools'].get(k, '-') != current['tools'].get(k, '-')]
     if fields or different:
         warnings.append('与旧机快照存在差异；版本变化不一定是故障，请核对并复跑测试')
+    if legacy:
+        warnings.append('旧快照没有产品资料指纹，请在旧机更新工具重新导出或另行核对完整原件')
+    elif not old['product_hash'] or old['product_hash'] != current['product_hash']:
+        fields.append('product_hash')
+        errors.append('两机产品资料不一致或完整性未知，请核对审核索引、原型、文档、报告和版本记录，暂不续接')
     if not old['head'] or not old['manifest_hash'] or not all(old['tools'].values()):
         warnings.append('旧机快照有未知值，不能证明两机环境一致')
     return {'different_fields': fields, 'different_tools': different}
@@ -413,6 +543,7 @@ def human(result):
         print('关键文件：%s · %s' % (row['path'], row['reason']))
     if len(g['missing']) > 20:
         print('更多关键文件请使用 --json 检查')
+    print('产品资料核查 %d 项 · %s' % (e['product_count'], '已计算汇总指纹' if e['product_hash'] else '完整性未知'))
     print('工具版本：' + '，'.join(k + ' ' + (v or '未知') for k, v in e['tools'].items()))
     print('发现清单：' + ('，'.join(e['manifests'][:20]) or '未发现常用依赖清单'))
     if e['missing_env']:
@@ -469,7 +600,7 @@ def main():
                   'warnings': warnings, 'errors': errors}
         current = snapshot(result)
         if args.compare:
-            result['comparison'] = compare(args.compare, current, warnings)
+            result['comparison'] = compare(args.compare, current, warnings, errors)
         if args.export:
             if (args.export.resolve().is_relative_to(project) or args.export.exists()
                     or linklike(args.export) or args.export.suffix.lower() != '.json'):

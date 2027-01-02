@@ -16,7 +16,7 @@ except ImportError as err:
     sys.exit(2)
 
 ROUTES = {
-    'product': 'product', 'prompt': 'prompt_center',
+    'product': 'product', 'resume': 'resume', 'prompt': 'prompt_center',
     'check': 'check-project', 'status': 'check-progress', 'feature': 'add-feature',
     'task': 'update-task', 'handoff': 'save-handoff', 'context': 'generate-context',
     'scan': 'scan', 'memory': 'knowledge', 'team': 'team', 'dashboard': 'dashboard',
@@ -34,6 +34,7 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
 母版   init       新建或接入项目，不带参数打开中文向导
        upgrade    预检升级或回滚，--apply 才写入
 工作区 start      检查环境、恢复任务与下一步
+       resume     继续上次开发，--mode continue / move / switch 输出可复制的恢复提示词
        context    生成分层摘要，--level core / task / history
        history    查阅指定任务的历史和关联决策
        status     按看板统计进度
@@ -45,6 +46,8 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
        handoff    预演或保存交接记录
        finish     收工核对，可同时保存本次交接
 规划   product      用 product prompt list 查看六个阶段，product prompt create 取得首段
+                    用 product progress 查看六阶段证据，product record 登记，product action 取辅助提示词
+                    用 product diff 查看候选影响，withdraw 撤回，restore 将历史版本另存为候选
                     可选 create、revise、gaps、docs、audit、develop
                     用 product export --output ../pm.html 导出通用工作台
                     用 product status 查看正式审核，product pair --plan 文件.json 核对标记
@@ -186,7 +189,7 @@ def main():
                 'scan': '扫描本地项目', 'trace': '查看需求链路', 'impact': '分析当前 Git 变更',
                 'preferences': '查看本机偏好', 'memory': '长期记忆', 'dashboard': '打开项目面板',
                 'team': '查看协作分工', 'product': 'AI 产品经理 · 浏览六阶段提示词',
-                'prompt': 'AI 提示词中心 · 查看场景'})
+                'prompt': 'AI 提示词中心 · 查看场景', 'resume': '继续上次开发 · 恢复摘要与交接'})
             if not which:
                 return 0
             args = ['product', 'prompt', 'list'] if which == 'product' else [which]

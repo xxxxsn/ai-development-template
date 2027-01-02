@@ -73,7 +73,7 @@ def show(row, status, short=False):
     """展示可读模板。真实授权只在面板中核对每个必填项后自行决定。"""
     num = row['id']
     if status not in ('inactive', 'ready') and num not in DESIGN:
-        return ('当前产品尚未放行。请先用 python aikit.py product status 核对修订与确认记录。\n'
+        return ('当前产品尚未放行。请先用 python aikit.py product status 核对修订与确认记录，再查看 product progress 的依据与未决问题。\n'
                 f'仅围绕“{row["title"]}”分析需求、前置条件、风险和待确认问题，'
                 '给出供产品经理评审的计划。不执行开发、提交、部署或其他操作，不代替用户批准。')
     if num in (17, 18):
@@ -121,7 +121,10 @@ def main():
     row = rows[int(args.number) - 1]
     print(f"{row['id']:02d} · {row['title']}　{row['path']}")
     print('请先替换【】中的必填项，再发送给开发工具。模板和示例本身不提供授权。')
-    print(show(row, summary(args.root)['status'], args.short))
+    from design import progress
+    review = summary(args.root)
+    status = 'checking' if progress(args.root, review)['blocked'] else review['status']
+    print(show(row, status, args.short))
 
 
 if __name__ == '__main__':

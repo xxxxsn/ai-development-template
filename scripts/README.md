@@ -8,6 +8,8 @@
 
 | 统一命令 | 对应脚本或组合操作 | 详细说明 |
 |---|---|---|
+| `resume` | `resume.py` | [恢复同一任务的交接、验证与三类提示词](AI上下文恢复与迁移指南.md) |
+| `product progress`、`product record`、`product action` | `design.py` | [进度、归档与辅助提示词](AI产品经理.md#design-evidence) |
 | `product prompt` | `product.py`、`product_prompts.py` | [列出或显示从原型到开发的六段通用提示词](AI产品经理.md) |
 | `product` | `product.py` | [查看已有审批，按需登记、核对版本及生成基线资料](AI产品经理.md) |
 | `prompt` | `prompt_center.py` | [检索 40 个场景、原文和个人模板](AI提示词中心.md) |
@@ -55,6 +57,23 @@ kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的�
 | `product prepare --revision 1` | 预览十份基线资料、P0 工作文件和三张项目表 | `--apply` 批量建立，冲突停止，保留原有项目进度 |
 
 `product` 的受管位置在协作根中。进入旁挂的 `.ai-kit` 或在业务根调用 `python .ai-kit/aikit.py`。`dashboard` 只读。产品经理直接复制通用文字，不接收或下载业务草案。正式送审文件由用户与助手依据实际项目准备。命令行确认绑定文件摘要与版本，不提供身份认证。若需要强制团队审批，请同时使用既有的仓库权限与代码评审措施。
+
+### v2.3.0 产品记录与接续入口
+
+| 命令 | 默认行为 | 写入条件与位置 |
+| --- | --- | --- |
+| `product progress --json` | 提供六阶段证据、建议、未决问题、版本与 `blocked` | 只读。索引异常时重点看 `issues`，不能单凭进程退出码认定放行 |
+| `product record create`、`revise` | 核对协作根已有的原型、版本递增和文件边界 | `--apply` 追加 `ai/design.json`。不在应用外读取任意原件 |
+| `product record docs` | 当前版已确认范围对应的 Markdown 工作文件，多个 `--file` 传完整集合 | `--apply` 记录本版文件及原型摘要。普通流程需先明确确认，正式流程有独立审批 |
+| `product record gaps`、`audit` | `--issues` 为实际未解决数，保存前对照报告和依据 | `--apply` 同时维护设计索引和 `docs/00-project/design/` 内新归档。不替换旧报告 |
+| `product action gaps`、`audit`、`check`、`fix` | 输出保存报告、开工前检查或修正提示词 | 只输出文本。第 3、5 阶段默认仍只读 |
+| `product diff --json` | 显示待审与生效的结构差异、沿用、受影响与阻塞任务 | 仅在存在独立候选时使用。没有候选直接查 `product status` |
+| `product withdraw --revision 2 --reason "暂缓"` | 核对候选编号和撤回原因 | `--apply` 撤回独立候选，保留版本历史 |
+| `product restore --revision 1` | 核对历史原件并预演创建新候选 | `--apply` 留下新的待审版本，须重新确认 |
+| `resume`、`resume --json` | 核对项目级摘要和同一任务记录 | 只读，不保存到项目。涉及内部路径，请按需脱敏 |
+| `resume --mode continue`、`move`、`switch` | 输出与当前现场相关的单段提示词 | 只读。注意与不含项目资料的通用阶段提示词区别 |
+
+所有命令以 `python aikit.py` 开头。完整流程见[审核与变更](需求变更管理规范.md)、[版本管理](产品原型版本管理规范.md)、[助手行为](AI开发行为规范.md)和[交付审计](AI开发质量审计与交付标准.md)。同一套 API 由 CLI 与本机面板共用。对自制 HTML 无可靠版本依据时，只显示线索。
 
 ### 新命令的读写范围
 

@@ -105,6 +105,40 @@ nav a.on{background:#eaf0ff}nav small{font-size:11px;letter-spacing:.1em}
 .pcGapFix header>*+*{margin-left:10px}
 .pcGapFix #refresh svg,.pcGapFix #intro a.btn svg{margin-right:6px}
 @media(max-width:410px){.pcGapFix header>*+*{margin-left:5px}#refresh{font-size:12px}}
+/* 恢复现场只在本机组装，详细信息和提示词可在同一窗口核对。 */
+.homeActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.homeActions .primary{padding:10px 16px;font-size:14px;box-shadow:0 3px 9px #344fc526}
+#resume{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;width:min(790px,95vw);padding:0;overflow:hidden;box-shadow:0 20px 90px #17295735}
+#resume[open]{display:flex;flex-direction:column}
+#resume .row{padding:16px 22px;margin:0;border-bottom:1px solid var(--line)}
+#resume .row h2{margin:0;font-size:18px}
+#resumeBody{padding:18px 22px;overflow:auto;overscroll-behavior:contain}
+#resumeBody h3{font-size:18px;color:#203771}
+#resumeBody details{margin:12px 0}
+#resumeBody summary{cursor:pointer;color:#3854a7;font-weight:600}
+#resumeBody .pair{font-size:13px;padding:8px 0}
+#resumeBody .pair>span{flex-basis:95px}
+#resumeBody .pair>div{white-space:pre-wrap}
+#resumeTop{padding:13px 16px;background:#f2f6ff;border:1px solid #e0e9ff;border-radius:12px;margin-bottom:9px}
+#resumeTop strong{color:#2657b0}
+#resumeTop p{font-size:13px;color:#455d84}
+#resumeActions{border-top:1px solid var(--line);padding:15px 22px;background:#f8faff}
+#resumeActions>div{display:flex;flex-wrap:wrap;gap:7px}
+#resumeActions button{min-height:37px}
+#resumeNotice{display:block;font-size:13px;line-height:1.5;margin-top:8px;color:#506487}
+#resumePrompt{display:block;background:#fbfcff;border:1px solid #dce4f5;border-radius:8px;color:#314260;padding:12px;margin:7px 0;width:100%;font:inherit;line-height:1.7;resize:vertical}
+#resumeKind{background:#fff;border:1px solid var(--line);max-width:100%}
+.pcGapFix .homeActions>*+*,.pcGapFix #resumeActions button+button{margin-left:7px}
+@media(max-width:760px){
+ #resume .row,#resumeBody,#resumeActions{padding:11px 13px}
+ #resumeBody .pair>span{flex-basis:71px}
+ #resumeActions>div{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #resumeActions button{font-size:12px;padding:6px 2px;height:auto}
+ #resumeActions button.primary{grid-column:1/-1;font-size:14px}
+ .pcGapFix #resumeActions button+button{margin-left:0}
+ #resumeNotice{font-size:12px}
+}
+@media(max-height:490px){#resume[open]{display:block;overflow:auto}}
 </style>
 </head>
 <body>
@@ -112,6 +146,26 @@ nav a.on{background:#eaf0ff}nav small{font-size:11px;letter-spacing:.1em}
 <main><header><button id="menu" class="btn" aria-label="导航菜单">☰</button><b id="project"></b><span id="version" class="tag"></span><span class="spacer"></span><span class="dim stamp" id="stamp"></span><button id="refresh" class="btn"></button></header>
 <div id="wrapper"><div id="intro" class="intro"></div><div id="toolbar" class="toolbar"></div><section id="view"></section><footer id="footer"></footer></div></main>
 <dialog id="detail"><div class="row"><b>任务详情</b><button class="btn" id="close">关闭 ×</button></div><div id="detailContent"></div></dialog>
+<dialog id="resume" aria-labelledby="resumeTitle">
+ <div class="row"><h2 id="resumeTitle">继续上次开发</h2><button class="btn" id="resumeClose" aria-label="关闭恢复详情">关闭 ×</button></div>
+ <section id="resumeBody">
+  <div id="resumeFacts"></div>
+  <details id="resumePreview"><summary>预览或手动复制提示词</summary>
+   <p>请核对下面的项目摘要。删除不宜共享的内容后再交给助手。</p>
+   <select aria-label="查看哪份恢复提示词" id="resumeKind">
+    <option value="continue">继续开发</option><option value="move">换电脑恢复</option><option value="switch">切换 AI 助手</option>
+   </select>
+   <textarea id="resumePrompt" rows="8" readonly aria-label="恢复提示词全文"></textarea>
+   <button id="resumeSelect" class="btn">重新全选</button>
+  </details>
+ </section>
+ <div id="resumeActions">
+  <div><button class="primary btn" data-resume="continue">复制继续开发提示词</button>
+   <button class="btn" data-resume="move">复制换电脑恢复提示词</button>
+   <button class="btn" data-resume="switch">复制切换 AI 助手提示词</button></div>
+  <span id="resumeNotice" role="status" aria-live="polite"></span>
+ </div>
+</dialog>
 <script type="application/json" id="model">/*AIKIT_PAYLOAD*/</script>
 <script>
 'use strict';
@@ -120,6 +174,10 @@ const $=id=>document.getElementById(id);
 const e=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>Array.isArray(v)?v.length?v.map(e).join('<br>'):'—':e(v);
 const icon=p=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+p+'"/></svg>';
+// 所有工作台入口使用同一判定。待审稿不自动代替已生效的版本。
+const productHeld=!['inactive','ready'].includes(D.product?.status);
+const designHeld=!!D.design?.blocked;
+const gateReason=productHeld?'产品审核尚未放行。':designHeld?'设计检查尚未放行。':'';
 const pages=[
 ['home','项目首页','M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z','项目总览与下一步'],
 ['tasks','任务看板','M3 4h18v16H3zM9 4v16M15 4v16','按任务、负责人或状态筛选，点击编号查看详情'],
@@ -171,14 +229,70 @@ function splitOverview(stats){
  }).join('');
  return '<div class="progress"><div class="ring" style="background:conic-gradient('+(bands.join(',')||'#dce2eb,#dce2eb')+')"><div><strong class="num">'+(D.errors.length?'待核实':e(stats.完成率))+'</strong><small>任务完成率</small></div></div><div class="legend">'+legend+'</div></div>'
 }
+const resumeDialog=$('resume'),resumeKind=$('resumeKind'),resumeText=$('resumePrompt');
+let resumeTicket=0;
+function resumeValue(){
+ ++resumeTicket;
+ resumeText.value=D.resume.prompts[resumeKind.value];
+ $('resumeNotice').textContent='含当前项目摘要。请先核对分享范围，复制不代表授权或开工。';
+}
+function resumeOpen(){
+ const r=D.resume,g=D.git,p=D.product,t=matches(r.task),design=D.design;
+ const revision=design.version||(p.revision?'v'+String(p.revision).padStart(3,'0'):'未登记');
+ const todo=[...new Set([...(r.issues||[]),...(design.issues||[]),...D.errors])];
+ const proof=[...new Set([t.验收记录,t.证据,r.latest,...(r.evidence||[])].filter(Boolean))];
+ const mode=D.env.sidecar?'旁挂工作区 .ai-kit/':D.mother?'发行母版 · 请到业务项目恢复':'项目根目录';
+ $('resumeFacts').innerHTML='<div id="resumeTop"><h3>'+e(D.project.name)+' · v'+e(D.project.version)+'</h3>'+
+  '<p>'+e(mode)+'　·　'+e(D.live?'本机读取':'离线快照')+'　·　'+e(D.time)+'</p>'+
+  '<p><strong>下一步</strong>　'+e(r.next)+'</p></div>'+
+  (gateReason?list([gateReason+(productHeld?p.message:design.advice)],'warn'):'')+
+  pair('原型与审核',[revision,p.message])+
+  (p.pending?.revision?pair('另有待审稿','第 '+p.pending.revision+' 版，详见 AI 产品经理的版本差异。'):'')+
+  pair('任务',r.task==='无'?'暂无可直接接手的任务':[r.task+' · '+r.title+' · '+r.status])+
+  pair('上次工作',r.last)+pair('已完成',r.done?.length?r.done:'尚无已完成记录')+
+  pair('历史验证',[r.verdict,r.result].filter(Boolean))+
+  pair('验收与证据',proof.length?proof:'未找到关联文件，请核实原始记录。')+
+  pair('Git 现场',[g.branch||'分支未知',g.head||'HEAD 未知',g.label,
+    g.dirty===null?'变更状态未知':'暂存 '+g.staged+' · 未暂存 '+g.unstaged+' · 未跟踪 '+g.untracked+' · 冲突 '+g.conflicts])+
+  (g.missing?.length?pair('待同步资料',g.missing.map(x=>x.path+' · '+x.reason)):'')+
+  pair('需核对',todo.length?todo:'未列出阻塞，执行前仍须回到当前工作区核查。')+
+  '<p class="dim">历史结果需要复核。离线快照不会更新，Git 上游只反映本地记录。</p>';
+ $('resumePreview').open=false;resumeKind.value='continue';resumeValue();
+ resumeDialog.showModal();$('resumeBody').scrollTop=0;
+}
+function resumeSelect(){
+ $('resumePreview').open=true;resumeText.focus();resumeText.select();
+ resumeText.setSelectionRange(0,resumeText.value.length);
+ resumeText.scrollIntoView({block:'nearest'});
+}
+async function resumeCopy(kind){
+ resumeKind.value=kind;resumeValue();
+ const ticket=resumeTicket,wasOpen=$('resumePreview').open;
+ let ok=false;
+ try{await navigator.clipboard.writeText(resumeText.value);ok=true}catch(_){}
+ if(ticket!==resumeTicket||!resumeDialog.open)return;
+ if(!ok){
+  resumeSelect();
+  try{ok=!!document.execCommand('copy')}catch(_){}
+  if(ok&&!wasOpen){$('resumePreview').open=false;resumeDialog.querySelector('[data-resume="'+kind+'"]').focus()}
+ }
+ $('resumeNotice').textContent=ok?'已复制「'+resumeKind.selectedOptions[0].text+'」提示词。请在正确的项目中粘贴。':'已选中全文。请按 Ctrl+C、⌘C 或长按文字复制。';
+}
+resumeKind.onchange=resumeValue;
+$('resumeSelect').onclick=resumeSelect;
+$('resumeClose').onclick=()=>resumeDialog.close();
+$('resumeActions').onclick=event=>{
+ const b=event.target.closest('[data-resume]');
+ if(b)resumeCopy(b.dataset.resume);
+};
 function overview(){
  const m=D.tasks.find(t=>t.任务===D.next),g=D.git;
  const ordered=[...D.tasks].sort((a,b)=>Number(b.任务===D.next)-Number(a.任务===D.next));
  const notice=D.errors.length?list(['有 '+D.errors.length+' 项异常，进度和候选任务待核实。请先查看项目体检。'],'err'):'';
- const blocked=D.product&&!['inactive','ready'].includes(D.product.status);
- const hero=blocked?'<div class="card focus"><h2>产品审核</h2><h3>先核对产品方案</h3><p>'+e(D.product.message)+'</p><a class="btn" href="#product">查看产品审核状态</a></div>':'<div class="card focus"><h2>'+icon(pages[1][2])+' '+(D.errors.length?'待核实的候选':'建议继续')+'</h2>'+
+ const blocked=!!gateReason;
+ const hero=blocked?'<div class="card focus"><h2>产品审核</h2><h3>先核对产品方案</h3><p>'+e(productHeld?D.product.message:D.design.advice)+'</p><a class="btn" href="#product">查看产品审核状态</a></div>':'<div class="card focus"><h2>'+icon(pages[1][2])+' '+(D.errors.length?'待核实的候选':'建议继续')+'</h2>'+
  (m?'<code>'+e(m.任务)+'　/　'+e(m.阶段)+'　/　'+e(m.状态)+'</code><h3>'+e(m.名称)+'</h3><p>'+e(m.action)+'</p><button class="btn" data-task="'+e(m.任务)+'">查看详情　→</button>':'<h3>暂无可接手的任务</h3><p>检查尚未解除的阻塞，或登记下一条需求。</p><a class="btn" href="#tasks">查看看板 →</a>')+'</div>';
- const planning=D.product?.status==='ready'?'<div class="box"><a href="#product"><b>已放行 · 第 '+e(D.product.revision)+' 版</b>　'+e(D.product.message)+'</a></div>':!blocked?'<div class="box"><b>想先看可点击的原型？</b>　<a class="link" href="#product">去 AI 产品经理复制提示词</a>　<a class="link" href="#prompts">选择 40 个开发场景</a></div>':'';
+ const planning=!blocked&&D.product?.status==='ready'?'<div class="box"><a href="#product"><b>已放行 · 第 '+e(D.product.revision)+' 版</b>　'+e(D.product.message)+'</a></div>':!blocked?'<div class="box"><b>想先看可点击的原型？</b>　<a class="link" href="#product">去 AI 产品经理复制提示词</a>　<a class="link" href="#prompts">选择 40 个开发场景</a></div>':'';
  return notice+planning+metrics()+'<div class="grid">'+card('任务分布',splitOverview(D.stats),'<a class="link" href="#progress">阶段详情 →</a>')+hero+'</div>'+
  '<div class="grid">'+card('近期任务',taskTable(ordered.slice(0,6)),'<a class="link" href="#tasks">全部任务 →</a>')+
  '<div>'+card('项目体检',pair('结构异常',D.errors.length)+pair('提醒',D.warnings.length)+pair('追踪缺口',D.gaps.length),'<a class="link" href="#health">查看 →</a>')+
@@ -217,10 +331,11 @@ function view(){
 function openPage(id,initial='全部'){
  const page=pages.find(p=>p[0]===id)||pages[0];
  current=page[0];filter='';state=initial;
- $('side').classList.remove('open'); $('detail').close();
+ $('side').classList.remove('open'); $('detail').close();resumeDialog.close();
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+current));
  $('intro').innerHTML='<div><h1>'+e(current==='home'?D.project.name:page[1])+'</h1><p>'+e(current==='home'?(D.mother?'发行母版 · 以下为启动任务，实际工作请进入项目目录':D.project.description):page[3])+'</p></div>'+
- (current==='home'?'<a class="primary btn" href="#tasks">'+icon(pages[1][2])+' 查看任务看板</a>':'');
+ (current==='home'?'<div class="homeActions"><button class="primary btn" id="resumeOpen" aria-haspopup="dialog">'+icon('M4 11a8 8 0 1 1 2 7M4 5v6h6M12 8v5l3 2')+' 继续上次开发</button><a class="btn" href="#tasks">任务看板</a></div>':'');
+ if($('resumeOpen'))$('resumeOpen').onclick=resumeOpen;
  const search=['tasks','docs','prototype','api','database','memory','test','history','team'].includes(current);
  $('toolbar').style.display=search?'flex':'none';
  $('toolbar').innerHTML=search?'<input type="search" id="filter" aria-label="搜索" placeholder="输入关键词、编号或路径筛选…">'+(current==='tasks'?'<select aria-label="任务状态" id="state">'+Object.keys(colors).map(x=>'<option '+(x===state?'selected':'')+'>'+x+'</option>').join('')+'</select>':''):'';

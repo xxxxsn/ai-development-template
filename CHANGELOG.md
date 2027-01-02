@@ -1,5 +1,31 @@
 # 变更记录
 
+## [v2.3.0](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.3.0) · 2027-01-02 · 恢复开发现场与六阶段设计记录
+
+[新手入口](https://github.com/xxxxsn/ai-development-template/blob/v2.3.0/README.md#start-230) · [从原型到换机的案例](https://github.com/xxxxsn/ai-development-template/blob/v2.3.0/README.md#design-journal) · [升级与回退](scripts/升级与回滚.md)
+
+### 从真实项目继续工作
+
+- 在首页点「继续上次开发」，按同一任务查看最近交接、测试结果、已完成项、下一动作和 Git 状态。可分别复制日常接续、换电脑和切换 AI 助手的提示词。终端可运行 `python aikit.py resume`，或附 `--mode continue`、`--mode move`、`--mode switch`。
+- 换机检查扩展至审核索引、版本资料、归档和登记过的原型、报告与文档。`doctor --export` 新建的快照带产品汇总摘要。`--compare` 会指出产品差异，旧快照仍可读，但没有产品对照能力。快照不能代替真实项目备份。
+
+### 原型有新想法，也能继续当前任务
+
+- 已有生效版时，导入新稿建立独立候选。`product diff` 可核对变化、受影响任务、沿用任务及切换阻塞。必要时用 `--affected` 指定隐含影响。批准与切换分开，受影响未结任务阻止切换，不受影响的任务可沿用原有编号与追踪依据。
+- `product withdraw` 撤回候选并保留历史。`product restore` 从历史原件建立需要重新审核的候选。写入前先预演，不能直接覆盖当前生效版。
+
+### 从报告找到下一步
+
+- 第 3、5 阶段保持只读，另有「复制保存本轮检查结果提示词」。`product record` 在明确授权后登记原型、文档和独立报告，保留历史、问题数与文件摘要。
+- `product progress` 与项目面板共用六阶段证据和建议。文件变化要求重新核对，不以浏览或复制操作标记完成。设计资料缺失或审核尚未放行时，产品经理优先复制开工前检查，提示词中心相应提供规划内容。
+- 独立产品经理仍可离线使用，不读取项目现场。三类恢复提示词包含项目摘要，使用前请审核隐私内容。模板配置结构仍为 `2.0.0`，升级前请保留完整项目。
+
+### 五份中文实操文档
+
+[AI 开发行为规范](scripts/AI开发行为规范.md) · [需求变更管理规范](scripts/需求变更管理规范.md) · [产品原型版本管理规范](scripts/产品原型版本管理规范.md) · [AI 上下文恢复与迁移指南](scripts/AI上下文恢复与迁移指南.md) · [AI 开发质量审计与交付标准](scripts/AI开发质量审计与交付标准.md)
+
+整合 README、助手入口、命令手册、产品经理、提示词中心、面板、验收和换机说明。相关验证覆盖真实临时工作区、升级回滚、离线导出与桌面及窄屏交互。详情见[验证说明](验证说明.md)。
+
 ## [v2.2.3](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.3) · 2027-01-02 · 通用 AI 产品经理与六阶段提示词
 
 [新手实战](https://github.com/xxxxsn/ai-development-template/blob/v2.2.3/README.md#product-start) · [六阶段手册](scripts/AI产品经理.md) · [独立导出](https://github.com/xxxxsn/ai-development-template/blob/v2.2.3/README.md#product-export) · [升级与回滚](scripts/升级与回滚.md)

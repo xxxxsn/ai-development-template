@@ -154,6 +154,20 @@ def read_bound(root, filename, expected, limit=2 * 1024 * 1024):
     return raw
 
 
+def checked_version(root, rec):
+    """核对指定版本的原件，待审版本与生效版本各自绑定自己的批准。"""
+    prefix = slot(rec['revision'])
+    plan = parse_plan(read_bound(root, prefix + '/plan.json', rec['plan']))
+    html = read_bound(root, prefix + '/prototype.html', rec['prototype'], 6 * 1024 * 1024)
+    match(plan, html)
+    if rec['status'] in ('approved', 'ready'):
+        approval = decode(read_bound(root, prefix + '/approval.json', rec['approval']))
+        require(all(approval.get(k) == rec[k] for k in ('project', 'plan', 'prototype', 'revision'))
+                and approval.get('confirmed') is True and approval.get('reviewer')
+                and approval.get('affected', []) == rec.get('affected', []), '审核记录不能用于当前方案')
+    return plan
+
+
 def state(root, *, recover=False):
     index = safe(root, INDEX)
     if not index.exists():
@@ -168,20 +182,26 @@ def state(root, *, recover=False):
     require(rec.get('format') == 1 and type(n) is int and 0 <= n <= 999999 and
             status in ('draft', 'approved', 'ready'), '产品索引格式错误')
     require(rec.get('project') == load(root)['project']['code'], '审核记录与当前项目代号不符')
-    prefix = slot(n)
-    require(not safe(root, slot(n + 1)).exists(), '发现较新版本目录，请核对产品索引')
+    require(isinstance(rec.get('history', {}), dict), '历史清单格式异常')
+    latest = rec.get('latest', n)
+    require(type(latest) is int and n <= latest <= 999999 and
+            (latest == n or status == 'ready'), '产品最新修订号错误')
+    require(not safe(root, slot(latest + 1)).exists(), '发现较新版本目录，请核对产品索引')
+    if 'pending' in rec:
+        pending = rec['pending']
+        require(status == 'ready' and isinstance(pending, dict) and
+                type(pending.get('revision')) is int and n < pending['revision'] == latest and
+                pending.get('format') == 1 and 'pending' not in pending and
+                pending.get('project') == rec['project'] and pending.get('status') in ('draft', 'approved'),
+                '待审记录与生效版冲突')
+    elif latest > n:
+        require(safe(root, slot(latest) + '/WITHDRAWN.md').is_file(), '待审记录缺失，核对撤回历史')
     if not n:
         require(status == 'draft' and rec.get('idea'), '缺少初始想法')
         return rec, None, raw
-    if recover:
+    if recover and status != 'ready':
         return rec, None, raw
-    plan = parse_plan(read_bound(root, prefix + '/plan.json', rec['plan']))
-    html = read_bound(root, prefix + '/prototype.html', rec['prototype'], 6 * 1024 * 1024)
-    match(plan, html)
-    if status in ('approved', 'ready'):
-        approval = decode(read_bound(root, prefix + '/approval.json', rec['approval']))
-        require(all(approval.get(k) == rec[k] for k in ('project', 'plan', 'prototype', 'revision'))
-                and approval.get('confirmed') is True and approval.get('reviewer'), '审核记录不能用于当前方案')
+    plan = checked_version(root, rec)
     if status == 'ready':
         verify_mapping(root, rec, plan)
     return rec, plan, raw
@@ -193,10 +213,11 @@ def summary(root):
         rec, p, _ = state(root)
         key = rec['status']
         return {'status': key, 'message': LABEL[key], 'revision': rec['revision'],
-                'name': p['name'] if p else '', 'tasks': rec.get('tasks', {})}
+                'name': p['name'] if p else '', 'tasks': rec.get('tasks', {}),
+                'pending': pending_view(root, rec, p)}
     except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
         key = 'stale' if isinstance(exc, Stale) else 'invalid'
-        return {'status': key, 'message': LABEL[key], 'revision': 0, 'name': '', 'tasks': {}}
+        return {'status': key, 'message': LABEL[key], 'revision': 0, 'name': '', 'tasks': {}, 'pending': {}}
 
 
 def guard(root, task=None):
@@ -231,10 +252,20 @@ def verify_mapping(root, rec, p):
     require(isinstance(docs, dict) and set(docs) == set(DOCUMENTS), '产品开发资料清单不完整')
     for name, fingerprint in docs.items():
         read_bound(root, prefix + '/' + name, fingerprint)
+    origins = rec.get('origins', {})
+    require(isinstance(origins, dict) and origins.keys() <= tasks.keys(), '任务来源登记异常')
+    checked = {}
     for feature, task in tasks.items():
         n = number_for(task)
+        origin = origins.get(feature, rec['revision'])
+        require(type(origin) is int and 0 < origin <= rec['revision'], '任务来源版本异常')
+        if origin != rec['revision']:
+            if origin not in checked:
+                _, old_plan, _ = historical(root, rec, origin)
+                checked[origin] = {f['id']: f for f in old_plan['features']}
+            require(checked[origin].get(feature) == scope[feature], '复用功能与登记来源不符 ' + task)
         row = board.get(task)
-        expected = [f'R-{n}', f'F-{n}', task, prefix + '/prototype.html']
+        expected = [f'R-{n}', f'F-{n}', task, slot(origin) + '/prototype.html']
         links = [r for r in matrix if r[2] == task and r[1] == expected[1]]
         if (not row or row[2] != md(scope[feature]['name']) or f'QA-{n}' not in row[6].split(',')
                 or len(links) != 1 or links[0][:4] != expected or f'QA-{n}' not in links[0][6].split(',')):
@@ -276,8 +307,13 @@ def design(p, rec, config):
         z = number_for(t)
         r, feature, qa = 'R-' + z, 'F-' + z, 'QA-' + z
         mapping.append(f'| {ref} | {priority} | {title} | {r} | {feature} | {t} | {qa} |')
-        scheduled.append(f'- {t}　{title}。先核对 {r} 和对应原型，再按 {feature} 实现最小闭环。'
-                         f'以 {qa} 复测，保留实际结果和未覆盖项。')
+        origin = rec.get('origins', {}).get(ref)
+        if origin:
+            scheduled.append(f'- {t}　{title}。沿用 v{origin:03} 首次登记的任务、工作文档、原型依据和当前状态。'
+                             '请核对现有实现和证据，不要重做已完成范围。')
+        else:
+            scheduled.append(f'- {t}　{title}。先核对 {r} 和对应原型，再按 {feature} 实现最小闭环。'
+                             f'以 {qa} 复测，保留实际结果和未覆盖项。')
         model.append(f'| {feature} | {title} | {goal} | {a["constraints"]} | 核实数据来源、最小保留字段和删除时机 |')
         contracts.append(f'| {feature} | {title} | {goal} | {acceptance} | 待核对本地调用或既有服务边界 |')
         test = (f'1. 在 {a["platform"]} 中使用脱敏样例，记录起始状态与输入。\n'
@@ -335,7 +371,104 @@ def design(p, rec, config):
     return files, work
 
 
-def prepare(root, rec, p):
+def archive_version(rec, archived):
+    """在索引内保留旧原件的绑定，历史恢复只复制原件，绝不复用批准。"""
+    if archived.get('revision'):
+        rec.setdefault('history', {})[str(archived['revision'])] = {
+            k: archived[k] for k in ('plan', 'prototype')}
+
+
+def historical(root, rec, n):
+    require(type(n) is int and 0 < n <= rec.get('latest', rec['revision']), '目标历史版本不存在')
+    prefix = slot(n)
+    history = rec.get('history', {})
+    require(isinstance(history, dict), '历史版本索引异常')
+    stamp = history.get(str(n))
+    if stamp is None:
+        # 旧版本没有历史索引。必须能从独立的原始送审说明中核对两份原件。
+        line = re.findall(r'^方案 SHA-256 为 `([a-f0-9]{64})`，原型 SHA-256 为 `([a-f0-9]{64})`。$',
+                          get(root, prefix + '/REVIEW.md'), re.M)
+        require(len(line) == 1, '旧版送审记录缺少唯一的原件摘要')
+        stamp = dict(zip(('plan', 'prototype'), line[0]))
+    require(isinstance(stamp, dict), '历史摘要异常')
+    text = read_bound(root, prefix + '/plan.json', stamp['plan'])
+    html = read_bound(root, prefix + '/prototype.html', stamp['prototype'], 6 * 1024 * 1024)
+    p = parse_plan(text)
+    match(p, html)
+    return text, p, html
+
+
+def compare_versions(active, previous, new, proposal, board):
+    """仅列可证明的结构差异。HTML 内的语义变化和未登记依赖需要人工声明。"""
+    old = {f['id']: f for f in previous['features']}
+    fresh = {f['id']: f for f in proposal['features']}
+    tasks = active['tasks']
+    explicit = new.get('affected', [])
+    require(isinstance(explicit, list) and all(isinstance(i, str) and i in tasks for i in explicit),
+            '--affected 只能选生效版已登记的 P0 原型编号')
+    changes = []
+    for ref in sorted(old.keys() | fresh.keys()):
+        if ref not in old:
+            changes.append('新增 ' + ref + ' ' + fresh[ref]['priority'])
+        elif ref not in fresh:
+            changes.append('移出 ' + ref)
+        elif old[ref] != fresh[ref]:
+            fields = [key for key in ITEM if old[ref][key] != fresh[ref][key]]
+            changes.append('调整 ' + ref + ' ' + ('、'.join(fields) or '扩展属性'))
+    if not changes:
+        changes.append('方案功能字段无差异')
+    changed = [k for k in FIELDS if previous[k] != proposal[k]]
+    if changed:
+        changes.append('产品信息变化 ' + '、'.join(changed))
+    if active['prototype'] != new['prototype']:
+        changes.append('原型文件有变化，交互和隐含依赖需人工核对')
+    else:
+        changes.append('原型文件相同')
+    if explicit:
+        changes.append('人工指定影响 ' + '、'.join(explicit))
+    rows = {r[0]: r for r in board}
+    affected = {t for ref, t in tasks.items() if old[ref] != fresh.get(ref) or ref in explicit
+                or rows[t][4] == '已取消' or 'platform' in changed or 'constraints' in changed}
+    # 已登记的间接依赖也纳入核对，不静默把下游旧任务当成新需求的验证依据。
+    while True:
+        more = {r[0] for r in board if affected.intersection(r[3].split(','))} - affected
+        if not more:
+            break
+        affected.update(more)
+    affected.intersection_update(tasks.values())
+    retained = sorted(set(tasks.values()) - affected)
+    blocked = sorted(t for t in affected if rows[t][4] not in ('已完成', '已取消'))
+    return dict(revision=new['revision'], status=new['status'], changes=changes, blocked=blocked,
+                affected=sorted(affected), retained=retained)
+
+
+def compare_pending(root, rec, plan):
+    new = rec['pending']
+    proposal = checked_version(root, new)
+    return compare_versions(rec, plan, new, proposal, table(read(root, BOARD), HEAD))
+
+
+def pending_view(root, rec, plan):
+    if 'pending' not in rec:
+        return {}
+    try:
+        return compare_pending(root, rec, plan)
+    except (ValueError, KeyError, TypeError, OSError, RecursionError):
+        return dict(revision=rec['pending']['revision'], status='stale',
+                    changes=['候选资料异常，请核对原件。当前生效版不变。'],
+                    blocked=[], affected=[], retained=[])
+
+
+def display_diff(view):
+    print('独立候选 v%03d · %s' % (view['revision'], view['status']))
+    for message in view['changes']:
+        print('  ' + message)
+    if view['status'] != 'stale':
+        for key, title in (('retained', '沿用任务'), ('affected', '受影响任务'), ('blocked', '阻止切换的未结任务')):
+            print('  ' + title, '、'.join(view[key]) or '无')
+
+
+def prepare(root, rec, p, active=None, previous=None):
     """冲突检查与看板、追踪矩阵、工作文档生成一次性预演。"""
     config = load(root)
     before = {path: read(root, path) for path in (BOARD, REGISTER, TRACE)}
@@ -348,9 +481,19 @@ def prepare(root, rec, p):
     start = max([3] + [int(row[0].split('-')[-1]) for row in board + reg])
     prefix = slot(rec['revision'])
     depends = ','.join(k for k in ('T-002', 'T-003') if any(r[0] == k and r[4] != '已取消' for r in board)) or '-'
-    tasks = {}
+    tasks, origins = {}, {}
+    if active:
+        view = compare_versions(active, previous, rec, p, board)
+        display_diff(view)
+        require(not view['blocked'], '不能切换。请在生效版继续处理受影响的未结任务，或撤回候选 ' +
+                '、'.join(view['blocked']))
+        for ref, t in active['tasks'].items():
+            if t in view['retained']:
+                tasks[ref] = t
+                origins[ref] = active.get('origins', {}).get(ref, active['revision'])
+        rec['origins'] = origins
     for f in p['features']:
-        if f['priority'] != 'P0':
+        if f['priority'] != 'P0' or f['id'] in tasks:
             continue
         start += 1
         require(start <= 999999, '任务号超出支持范围')
@@ -366,6 +509,9 @@ def prepare(root, rec, p):
     frozen, edits = design(p, rec, config)
     rec['documents'] = {k: digest(v) for k, v in frozen.items()}
     edits.update({prefix + '/' + k: value for k, value in frozen.items()})
+    for ref in origins:
+        for path in feature_paths(tasks[ref]).values():
+            del edits[path]
     before.update(dict.fromkeys(edits))
     for path, header, data in [(BOARD, HEAD, board), (REGISTER, REG, reg), (TRACE, COLUMNS, tr)]:
         edits[path] = replace_grid(before[path], header, data)
@@ -381,11 +527,14 @@ def main():
     parser.add_argument('--root', type=workspace, default=ROOT, help='协作根或旁挂业务根')
     group = parser.add_subparsers(dest='action')
     for action, title in [('status', '读取状态、审核版本及任务编号'), ('check', '复核原型与开发放行条件'),
+                          ('diff', '核对独立候选和当前生效版的差异、任务影响与阻塞'),
+                          ('withdraw', '撤回独立候选，保留生效版本、任务和历史资料'),
+                          ('restore', '将历史方案和原型复制为新候选，重新审核'),
                           ('begin', '从想法进入需求阶段'), ('import', '登记新版本的 JSON 方案与 HTML 原型'),
                           ('approve', '按用户明确确认记录审核人和版本'), ('prepare', '根据已批准范围建立资料和任务')]:
         sub = group.add_parser(action, help=title, description=title, allow_abbrev=False)
         sub.add_argument('--root', type=workspace, default=argparse.SUPPRESS)
-        if action in ('status', 'check'):
+        if action in ('status', 'check', 'diff'):
             sub.add_argument('--json', action='store_true')
             continue
         sub.add_argument('--apply', action='store_true', help='写入。省略时仅预演')
@@ -396,6 +545,11 @@ def main():
             sub.add_argument('--prototype', type=Path, required=True)
         else:
             sub.add_argument('--revision', type=int, required=True, help='当前审核版本号')
+        if action in ('import', 'restore'):
+            sub.add_argument('--affected', action='append', default=[], metavar='F-001',
+                             help='额外声明受影响的生效版 P0 原型编号，可重复指定')
+        if action == 'withdraw':
+            sub.add_argument('--reason', required=True, help='原样保留候选资料，并另存撤回原因')
         if action == 'approve':
             sub.add_argument('--reviewer', required=True, help='确认原型的产品负责人')
             sub.add_argument('--confirm', required=True, choices=['确认原型'], help='仅在用户明确同意当前版本后使用')
@@ -409,7 +563,11 @@ def main():
     pair.add_argument('--plan', required=True, type=Path, help='供正式送审使用的 UTF-8 JSON 方案')
     for sub in (stage, export, pair):
         sub.add_argument('--root', type=workspace, default=argparse.SUPPRESS, help='协作根，不提取项目资料')
+    from design import add_commands, run_design
+    add_commands(group)
     a = parser.parse_args()
+    if a.action in ('progress', 'record', 'action'):
+        return run_design(a)
     if a.action == 'prompt':
         if a.stage == 'list':
             for row in STAGES:
@@ -433,6 +591,16 @@ def main():
         return 0
     root, action = a.root.resolve(), a.action or 'status'
     config = load(root)
+    if action == 'diff':
+        current, plan, _ = state(root)
+        require('pending' in current, '当前没有独立候选版本，生效后导入新方案再查看差异')
+        view = compare_pending(root, current, plan)
+        if a.json:
+            print(dump(dict(active=current['revision'], **view)))
+        else:
+            print('生效版 v%03d' % current['revision'])
+            display_diff(view)
+        return 0
     if action in ('status', 'check'):
         info = summary(root)
         key, n = info['status'], info['revision']
@@ -444,6 +612,8 @@ def main():
                 print('版本资料', slot(n))
             for feature, task in info['tasks'].items():
                 print('原型', feature, '→ 项目任务', task)
+            if info['pending']:
+                display_diff(info['pending'])
             if key in ('invalid', 'stale'):
                 try:
                     state(root)
@@ -454,30 +624,50 @@ def main():
     ensure_workspace(root)
     current, plan, raw = state(root, recover=action == 'import')
     status, n = current['status'], current['revision']
+    previous = plan
     edits, before = {}, {}
     rec = {'format': 1, 'project': config['project']['code'], 'status': 'draft', 'revision': 0}
     if action == 'begin':
         require(status == 'inactive', '已有产品流程，请更新方案并按新版本导入')
         rec.update(idea=string(a.idea, '最初想法'), started=TODAY())
         print('已进入需求阶段。用 AI 产品经理复制阶段提示词，到 Claude Code 或 Codex 说明想法。如需正式送审，请按 scripts/AI产品经理.md 准备方案和原型，用 product pair 核对标记。')
-    elif action == 'import':
-        require(a.plan.suffix.lower() == '.json' and a.prototype.suffix.lower() == '.html', '需要 .json 方案和 .html 原型')
-        text, plan = read_plan(a.plan)
-        html = source(a.prototype.absolute(), 6 * 1024 * 1024)
-        match(plan, html)
-        if status == 'ready':
-            previous = set(current.get('tasks', {}).values())
-            reviewing = [row[0] for row in table(read(root, BOARD), HEAD)
-                         if row[0] in previous and row[4] == '待验收']
-            require(not reviewing, '请先核对上一版待验收任务，通过或退回再调整范围 ' + '、'.join(reviewing))
-        n += 1
+    elif action == 'withdraw':
+        target = current.get('pending')
+        require(target and target['revision'] == a.revision, '请指定当前独立待审或已确认候选编号')
+        reason = md(string(a.reason, '撤回原因', 1000))
+        name = slot(a.revision) + '/WITHDRAWN.md'
+        edits[name] = f"# 撤回第 {a.revision} 版候选\n\n{TODAY()}。{reason}\n\n第 {n} 版继续生效。原记录留存，不复用批准。\n"
+        before[name] = None
+        rec = current.copy()
+        archive_version(rec, rec.pop('pending'))
+        print('撤回候选', a.revision, '，继续使用生效版', n)
+    elif action in ('import', 'restore'):
+        require('pending' not in current, '已有独立候选。请先查看 product diff，切换或撤回后再导入')
+        if action == 'restore':
+            require(status == 'ready' and a.revision != n, '需要当前生效版以外的历史修订号')
+            text, plan, html = historical(root, current, a.revision)
+            rec['restored_from'] = a.revision
+            print('从历史版本', a.revision, '另存待审稿，不恢复旧批准或变更代码')
+        else:
+            require(a.plan.suffix.lower() == '.json' and a.prototype.suffix.lower() == '.html', '需要 .json 方案和 .html 原型')
+            text, plan = read_plan(a.plan)
+            html = source(a.prototype.absolute(), 6 * 1024 * 1024)
+            match(plan, html)
+        require(not a.affected or status == 'ready', '仅生效版已有任务时可标注 --affected')
+        n = current.get('latest', n) + 1
         require(n <= 999999, '已达到版本上限')
         prefix = slot(n)
         require(not safe(root, prefix).exists(), '版本目录已存在，请核对现有记录')
         if current.get('idea'):
             rec['idea'] = current['idea']
-        rec.update(revision=n, imported=TODAY(), plan=digest(text), prototype=digest(html),
-                   previous_tasks=list(current.get('tasks', {}).values()) or current.get('previous_tasks', []))
+        rec.update(revision=n, imported=TODAY(), plan=digest(text), prototype=digest(html))
+        if status == 'ready':
+            rec['affected'] = sorted(set(a.affected))
+            display_diff(compare_versions(current, previous, rec, plan, table(read(root, BOARD), HEAD)))
+        else:
+            rec['previous_tasks'] = current.get('previous_tasks', [])
+            rec['history'] = current.get('history', {})
+            archive_version(rec, current)
         for name, body in [('plan.json', text), ('prototype.html', html)]:
             edits[prefix + '/' + name] = body
         feedback = md(plan.get('feedback', '')) or '尚未记录补充意见。'
@@ -489,28 +679,50 @@ def main():
             f"## 本轮反馈\n\n{feedback}\n\n## 迭代摘要\n\n{history}\n\n"
             "请用户检查所有 P0 路径和验收条件。此页仅记录送审现场，最终依据为同目录的审批记录和当前产品索引。\n")
         before = dict.fromkeys(edits)
+        if action == 'restore':
+            edits[prefix + '/REVIEW.md'] += f'\n本次复制自第 {a.revision} 版，仍须重新确认原件和范围。\n'
+        if rec.get('affected'):
+            edits[prefix + '/REVIEW.md'] += '\n人工补充的影响范围为 ' + '、'.join(rec['affected']) + '。\n'
+        if status == 'ready':
+            rec = dict(current, pending=rec, latest=n)
+            print('仅创建独立候选，当前生效版和任务继续可用。')
         print('送审版本', n, '· 功能数', len(plan['features']), '· 审查原型和首版范围后再确认。')
-        print('方案 SHA-256', rec['plan'], '\n原型 SHA-256', rec['prototype'])
+        printed = rec.get('pending', rec)
+        print('方案 SHA-256', printed['plan'], '\n原型 SHA-256', printed['prototype'])
     else:
+        active = current if 'pending' in current else None
+        rec = (current['pending'] if active else current).copy()
+        n, status = rec['revision'], rec['status']
         require(a.revision == n and n > 0, '版本号不符，请先核对当前产品版本')
-        rec = current.copy()
+        if active:
+            plan = checked_version(root, rec)
         if action == 'approve':
             require(status == 'draft', '只有当前待审核的原型可以确认')
             reviewer = string(a.reviewer, '审核人', 80).strip()
             require(reviewer not in ('-', '未知', '待定', '未确认'), '请记录实际审核人或角色')
             approval = {k: rec[k] for k in ('revision', 'project', 'plan', 'prototype')}
+            if active:
+                display_diff(compare_pending(root, active, previous))
+                approval['affected'] = rec['affected']
             approval.update(reviewer=reviewer, confirmed=True, time=TODAY())
             path = slot(n) + '/approval.json'
             edits[path] = dump(approval) + '\n'
             before[path] = None
             rec.update(status='approved', approval=digest(edits[path]))
+            if active:
+                rec = dict(active, pending=rec)
+                print('候选已确认，生效版仍为', active['revision'], '。明确同意切换后再执行准备写入。')
             print('确认当前原型版本', n, '。接下来请预演 product prepare。')
         else:
             require(status == 'approved', '只能准备已明确确认且尚未生成资料的版本')
-            edits, before = prepare(root, rec, plan)
+            if active:
+                rec['history'] = active.get('history', {})
+                archive_version(rec, active)
+            edits, before = prepare(root, rec, plan, active, previous)
             for ref, number in rec['tasks'].items():
                 print('首版任务', ref, '→', number)
     edits[INDEX] = dump(rec) + '\n'
+    require(len(edits[INDEX].encode('utf-8')) <= 2 * 1024 * 1024, '索引过大，请先复核历史保存方式')
     before[INDEX] = raw
     for path in edits:
         if before[path] is None:
@@ -518,10 +730,14 @@ def main():
         print(('新增 ' if before[path] is None else '更新 ') + path)
     if a.apply:
         if action in ('prepare', 'approve'):
-            state(root)
+            original, original_plan, _ = state(root)
+            if 'pending' in original:
+                compare_pending(root, original, original_plan)
         commit_files(root, edits, before)
         info = summary(root)
-        require(info['status'] == rec['status'], '写后检查发现异常，请运行 product status 核对')
+        require(info['status'] == rec['status'] and info['revision'] == rec['revision']
+                and info['pending'].get('status') == rec.get('pending', {}).get('status'),
+                '写后检查发现异常，请运行 product status 核对')
         print('已保存。' + info['message'])
     else:
         print('仅预演，没有写入。确认后追加 --apply。')

@@ -137,8 +137,11 @@ def model(root):
     review = summary(root)
     if review['status'] not in ('inactive', 'ready'):
         (errors if review['status'] in ('stale', 'invalid') else warnings).append(review['message'])
-    return public({
-        'product': review, 'project': conf['project'], 'stack': conf['technology']['standards'],
+    from design import progress
+    from resume import build
+    design = progress(root, review)
+    data = public({
+        'design': design, 'product': review, 'project': conf['project'], 'stack': conf['technology']['standards'],
         'switches': {k: v for k, v in {**conf['ai'], **conf['development']}.items() if isinstance(v, bool)},
         'release': RELEASE, 'time': TODAY(), 'focus': focus_id, 'next': next_id, 'tasks': tasks,
         'stats': stats(rows), 'stages': {s: stats([x for x in rows if x[1] == s]) for s in dict.fromkeys(x[1] for x in rows)},
@@ -150,6 +153,9 @@ def model(root):
         'warnings': list(dict.fromkeys(warnings + trace['提醒'])),
         'mother': (root / 'scripts/distribution.json').exists(),
     })
+    # 基于已脱敏的项目字段生成固定指令，避免将整段提示词按 550 字截断。
+    data['resume'] = build(data)
+    return data
 
 
 def render(root, live):

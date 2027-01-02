@@ -15,6 +15,12 @@ def main():
         errors.append(s['message'])
     if s['status'] in ('draft', 'approved'):
         warnings.append(s['message'])
+    from design import progress
+    design = progress(a.root.resolve(), s)
+    if s['status'] not in ('invalid', 'stale') and design['issues']:
+        warnings.extend(design['issues'])
+    if s.get('pending', {}).get('status') == 'stale':
+        warnings.append('待审稿资料有变化，检查 product diff。当前生效版不变。')
     result = {'概览': meta, '错误': errors, '提醒': warnings}
     if a.json:
         print(dump(result))

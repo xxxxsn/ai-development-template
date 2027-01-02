@@ -66,6 +66,83 @@ class DoctorTests(unittest.TestCase):
         self.assertNotIn('Traceback', p.stdout+p.stderr)
         return json.loads(p.stdout)
 
+    def test_ignored_review_is_visible_and_new_clone_cannot_lose_it_silently(self):
+        self.setup_git()
+        # 本机排除只影响工作区，HEAD 仍相同。它模拟旧版会漏报的真实换机路径。
+        with (self.orig / '.git/info/exclude').open('a', encoding='utf-8') as f:
+            f.write('\nai/product.json\n')
+        subprocess.check_call([sys.executable, '-B', str(ROOT / 'scripts/product.py'), 'begin',
+                               '--idea', 'FAKEVALUE', '--root', str(self.orig), '--apply'],
+                              env=self.env, cwd=self.temp, stdout=subprocess.DEVNULL)
+        snap = self.temp / 'handoff.json'
+        old = self.check(self.orig, '--export', snap)
+        self.assertFalse(old['git']['dirty'])
+        self.assertIn('ai/product.json', {i['path'] for i in old['git']['missing']})
+        self.assertEqual('warn', old['status'])
+        self.check(self.orig, '--strict', code=1)
+        report = self.check(self.clone, '--compare', snap, code=1)
+        self.assertEqual(old['git']['head'], report['git']['head'])
+        self.assertIn('product_hash', report['comparison']['different_fields'])
+        snapshot = snap.read_text(encoding='utf-8')
+        self.assertNotIn('FAKEVALUE', snapshot)
+        self.assertNotIn('product.json', snapshot)
+        self.assertEqual(json.loads(snapshot)['schema'], 2)
+        shutil.copy(self.orig/'ai/product.json', self.clone/'ai/product.json')
+        self.assertNotIn('product_hash', self.check(self.clone, '--compare', snap)['comparison']['different_fields'])
+        (self.clone/'ai/product.json').write_text('{', encoding='utf-8')
+        self.assertIsNone(self.check(self.clone, code=1)['environment']['product_hash'])
+
+    def test_product_history_reports_and_sidecar_deletions(self):
+        side = self.setup_git(True)
+        docs = ['docs/00-project/design/local/v001/0002-gaps.md', 'docs/03-prototype/dist/初稿.html',
+                'docs/00-project/product/历史/API.md', 'docs/00-project/product/历史/approval.json',
+                '非默认目录/设计.md']
+        with (self.orig / '.git/info/exclude').open('a', encoding='utf-8') as f:
+            f.write('\n.ai-kit/' + docs[0] + '\n')
+            for path in docs[1:]:
+                (side / path).parent.mkdir(parents=True, exist_ok=True)
+                (side / path).write_bytes(b'FAKEVALUE\r\n')
+                f.write('\n.ai-kit/' + path + '\n')
+        for stage_args in [('create', '--file', docs[1]), ('gaps', '--file', docs[2], '--issues', '0'),
+                           ('docs', '--file', docs[-1], '--confirm', '确认原型')]:
+            subprocess.check_call([sys.executable, '-B', str(ROOT / 'scripts/product.py'), 'record',
+                                   *stage_args, '--version', 'v001', '--root', str(side), '--apply'],
+                                  env=self.env, cwd=self.temp, stdout=subprocess.DEVNULL)
+        index = (side / 'ai/design.json').read_bytes()
+        snap = self.temp / 'move.json'
+        report = self.check(self.orig, '--export', snap)
+        self.assertTrue({'.ai-kit/' + p for p in docs} <= {i['path'] for i in report['git']['missing']})
+        self.assertNotIn('漏项', snap.read_text(encoding='utf-8'))
+        for path in docs:
+            (side / path).write_bytes(b'FAKEVALUE\n')
+        self.assertEqual([], self.check(side, '--compare', snap)['comparison']['different_fields'])
+        self.git(self.orig, 'add', '-f', *('.ai-kit/' + p for p in docs))
+        self.git(self.orig, 'commit', '-m', 'sample evidence')
+        (side / 'ai/design.json').unlink()
+        self.assertIsNone(self.check(side, code=1)['environment']['product_hash'])
+        (side / 'ai/design.json').write_bytes(index)
+        (side / docs[0]).unlink()
+        info = self.check(side, code=1)
+        self.assertIn('.ai-kit/' + docs[0], {i['path'] for i in info['git']['missing']})
+
+    def test_snapshot_legacy_and_product_validation(self):
+        self.setup_git()
+        snap = self.temp / 'old.json'
+        self.check(self.orig, '--export', snap)
+        data = json.loads(snap.read_text(encoding='utf-8'))
+        data['product_hash'] = 'FAKEVALUE'
+        snap.write_text(json.dumps(data), encoding='utf-8')
+        self.check(self.clone, '--compare', snap, code=2)
+        data['product_hash'] = None
+        snap.write_text(json.dumps(data), encoding='utf-8')
+        self.check(self.clone, '--compare', snap, code=1)
+        data['schema'] = 1
+        del data['product_hash']
+        snap.write_text(json.dumps(data), encoding='utf-8')
+        self.assertIn('旧快照', ''.join(self.check(self.clone, '--compare', snap)['warnings']))
+        (self.orig / 'ai/design.json').write_text('{', encoding='utf-8')
+        self.assertIsNone(self.check(self.orig, code=1)['environment']['product_hash'])
+
     def test_local_remote_stale_diverged_and_old_commit(self):
         self.setup_git()
         base = self.git(self.orig, 'rev-parse', 'HEAD')
