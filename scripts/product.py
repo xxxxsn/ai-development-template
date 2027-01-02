@@ -393,7 +393,14 @@ def main():
         if action == 'approve':
             sub.add_argument('--reviewer', required=True, help='确认原型的产品负责人')
             sub.add_argument('--confirm', required=True, choices=['确认原型'], help='仅在用户明确同意当前版本后使用')
+    from product_prompts import PROMPTS
+    stage = group.add_parser('prompt', allow_abbrev=False, help='显示 Claude Code 与 Codex 通用的阶段提示词')
+    stage.add_argument('stage', choices=tuple(PROMPTS), help='create 生成原型，revise 修改原型，docs 确认后生成开发文档')
+    stage.add_argument('--root', type=workspace, default=argparse.SUPPRESS, help='兼容协作根参数，不提取项目资料')
     a = parser.parse_args()
+    if a.action == 'prompt':
+        print(PROMPTS[a.stage])
+        return 0
     root, action = a.root.resolve(), a.action or 'status'
     config = load(root)
     if action in ('status', 'check'):
@@ -422,7 +429,7 @@ def main():
     if action == 'begin':
         require(status == 'inactive', '已有产品流程，请更新方案并按新版本导入')
         rec.update(idea=string(a.idea, '最初想法'), started=TODAY())
-        print('进入需求访谈。运行 python aikit.py dashboard，在 AI 产品经理中输入想法。')
+        print('已进入需求阶段。用 AI 产品经理复制阶段提示词，到 Claude Code 或 Codex 说明想法。正式送审请用旧版工作区的配套资料。')
     elif action == 'import':
         require(a.plan.suffix.lower() == '.json' and a.prototype.suffix.lower() == '.html', '需要 .json 方案和 .html 原型')
         text = source(a.plan.absolute(), 2 * 1024 * 1024)

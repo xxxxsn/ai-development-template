@@ -1,12 +1,12 @@
-# AI 通用开发模板 v2.2.1
+# AI 通用开发模板 v2.2.2
 
-**只有一个想法，也可以先看产品原型。** 用 AI 产品经理梳理需求、试用交互草图，确认后生成开发资料。开发过程中可直接从 40 个场景选择提示词。
+**只有一句想法，也能先看到可以点击的 HTML 原型。** 在 [AI 产品经理](#product-start) 复制提示词，把想法告诉 Claude Code 或 Codex。先让助手做原型，试过再改，确认具体版本后再整理开发文档。日常开发还有 [40 个场景](#prompt-center) 可选。
 
 **换个窗口、换台电脑，或从 Claude Code 切换到 Codex，怎样接着上次的进度开发？** 把需求、关键决定、代码位置和测试结果保存在项目里，让下一次会话读得到。
 
 **中文 Markdown · Python 3.10+ · 可接入已有项目 · 支持本地使用**
 
-[![模板检查](https://github.com/xxxxsn/ai-development-template/actions/workflows/check.yml/badge.svg)](https://github.com/xxxxsn/ai-development-template/actions/workflows/check.yml)　[MIT 许可证](scripts/LICENSE.md) · [English](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/README_EN.md) · [使用交流与建议](https://github.com/xxxxsn/ai-development-template/discussions) · [报告问题](https://github.com/xxxxsn/ai-development-template/issues/new/choose)
+[![模板检查](https://github.com/xxxxsn/ai-development-template/actions/workflows/check.yml/badge.svg)](https://github.com/xxxxsn/ai-development-template/actions/workflows/check.yml)　[MIT 许可证](scripts/LICENSE.md) · [English](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/README_EN.md) · [使用交流与建议](https://github.com/xxxxsn/ai-development-template/discussions) · [报告问题](https://github.com/xxxxsn/ai-development-template/issues/new/choose)
 
 > **你**　继续开发。
 >
@@ -16,9 +16,11 @@
 
 | 现在想做什么 | 直接从这里开始 |
 | --- | --- |
-| 只有一句想法，不知道第一版做什么 | [从“股智控”体验产品经理与原型审核](#product-start) · [五步操作手册](scripts/AI产品经理.md) |
+| 只有一句想法，不知道第一版做什么 | [用股智控走完三轮对话](#product-start) · [完整操作手册](scripts/AI产品经理.md) |
+| 已有 HTML，想改版或准备开发文档 | [保留原型改一版](#product-revise) · [确认版本和功能，再写文档](#product-docs) |
+| 有 v2.2.1 的产品草稿、配对文件或正式审核记录 | [恢复旧版工作区与项目审批](#product-legacy) |
 | 不想记命令和提示词 | [选场景、选工具、复制](#prompt-center) · [完整说明与个性化模板](scripts/AI提示词中心.md) |
-| 已经使用 v2.0.0、v2.0.1、v2.1.0 或 v2.2.0 | [先做升级预演，保留业务资料和进度](#upgrade) |
+| 已经使用 v2.0.0、v2.0.1、v2.1.0、v2.2.0 或 v2.2.1 | [先做升级预演，保留业务资料和进度](#upgrade) |
 | 想先在浏览器里看效果 | [运行一个带代码、测试和进度的示例](#demo) · [面板的 16 个页面](scripts/本地项目面板.md) |
 | 想让助手少问、记住已确认的习惯 | [个人偏好、团队规则和项目记忆](#preferences) |
 | 需要评估改一个接口会动到哪些功能 | [从接口、表或 Git 变更反查](#impact) |
@@ -30,17 +32,25 @@
 | 想先看一个完整项目怎么做 | [会议室预约实战](#practice) · [纯 Python 练习](#offline) |
 | 运行报错，或 AI 好像读错了项目 | [常见问题与排查](#faq) |
 
-[下载 v2.2.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.2.1.zip) · [最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest) · [变更记录](CHANGELOG.md) · [40 份场景提示词](prompts/README.md) · [脚本手册](scripts/README.md)
+[下载 v2.2.2 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.2.2.zip) · [最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest) · [变更记录](CHANGELOG.md) · [40 份场景提示词](prompts/README.md) · [脚本手册](scripts/README.md)
 
-**📦 获取完整母版**　[正式附件 ZIP](https://github.com/xxxxsn/ai-development-template/releases/download/v2.2.1/ai-development-template-v2.2.1.zip) · [附件 SHA-256 校验文件](https://github.com/xxxxsn/ai-development-template/releases/download/v2.2.1/ai-development-template-v2.2.1.zip.sha256)。校验文件只对应同名正式附件。GitHub 自动生成的 Source code (zip) 也含本版 README，两种压缩包的字节可以不同。
+**📦 获取完整母版**　[正式附件 ZIP](https://github.com/xxxxsn/ai-development-template/releases/download/v2.2.2/ai-development-template-v2.2.2.zip) · [附件 SHA-256 校验文件](https://github.com/xxxxsn/ai-development-template/releases/download/v2.2.2/ai-development-template-v2.2.2.zip.sha256)。校验文件只对应同名正式附件。GitHub 自动生成的 Source code (zip) 也含本版 README，两种压缩包的字节可以不同。
 
-**第一次用，先做三件事。** 下载母版，在旁边创建独立项目，进入新项目后让助手核查现场。已经有项目就直接看接入方案，不要把 ZIP 解压覆盖到原工程。
+**下载后先完整解压。** 可以打开面板复制提示词，先在一个独立目录试做原型。正式使用模板时，从母版创建独立项目，进入项目后让助手核查现场。已有工程请按[接入说明](#existing)操作，避免用 ZIP 覆盖原文件。
 
-**🚀 v2.2.1 快速开始**
+**🚀 v2.2.2 快速开始**
 
-不确定要做哪些功能时，先在解压后的母版目录执行 `python aikit.py dashboard`，在左侧选择 **AI 产品经理**。可以先用股智控示例看一遍，再换成自己的想法。面板中还有 **AI 提示词中心**，能从任务详情带入当前任务。正式保存和审核请按[新手产品规划教程](#product-start)在独立项目中操作。已经明确要做会议室预约的读者可以直接用下方示例。
+**想先看原型？** 在解压后的母版目录打开终端，执行 `python aikit.py dashboard`。在左侧进入 **AI 产品经理**，点「复制生成原型提示词」。在你的项目或独立草稿目录中打开 Claude Code 或 Codex，粘贴提示词。已经说过想法就直接发送，还没说就在末尾加一句。
 
-先在解压后的母版目录打开终端。下面两条路径选一条即可。Windows 没有 `python` 命令时用 `py -3`，macOS 可用 `python3`。首次使用建议选中文向导。
+```text
+我想做一个叫股智控的软件，给买 ETF 的人用。我常常忘记当初为什么调整持仓，想要每天花一分钟记下来。具体功能请你推荐。
+```
+
+**面板只负责复制。** 助手应先交付一份离线可打开的 HTML 原型。试过后，用「复制修改原型提示词」请它另存新版本。认可具体版本和范围后再用「复制生成文档提示词」。这些文字在两种助手里通用，无需先填表。完整步骤见[三轮对话实战](#product-start)。
+
+**已经决定创建项目？** 下面以会议室预约练习为例。若当前只想体验原型，可跳过这一段。
+
+仍在解压后的母版目录操作。下面两条路径选一条即可。Windows 没有 `python` 命令时用 `py -3`，macOS 可用 `python3`。首次使用建议选中文向导。
 
 - **菜单方式**　运行 `python aikit.py`，选 1，选择新建或接入，然后按提示填项目名、代号、目标及目录。确认清单与路径后输入 `yes`。只想体验时，直接回车取消。
 - **命令方式**　下面以一个新的会议室预约练习为例。首行只预演，第二行才创建。先确认 `../room-demo` 目录未被占用。执行后进入项目，后续只从项目里开工。
@@ -60,18 +70,18 @@ python aikit.py start
 实际测试、改动和未解决事项写回项目。没有证据的工作保持未完成。本次不提交、不推送。
 ```
 
-**✨ v2.2.1 有哪些实际用法？**
+**✨ v2.2.2 有哪些实际用法？**
 
 | 开发时遇到的事 | 从哪里开始 | 可以检查的结果 |
 |---|---|---|
-| 不知道哪些功能值得做 | [AI 产品经理](scripts/AI产品经理.md) | 先体验原型、记录反馈、确认版本，再登记 P0 任务和验收条件 |
+| 不知道哪些功能值得做 | [AI 产品经理](scripts/AI产品经理.md) | 在面板复制生成、修改或文档提示词，在助手对话完成版本迭代，明确范围后核对任务与验收条件 |
 | 每次都在找那一句提示词 | [AI 提示词中心](scripts/AI提示词中心.md) | 40 个场景、三档长度、参数校验、个人模板和换机备份 |
 | 每次都要强调中文、技术栈和文档深度 | [偏好与长期记忆](scripts/偏好与长期记忆.md) | 区分本机默认值和已共享的项目偏好，按任务查项目、业务、技术、错误、经验和偏好六类资料 |
 | 接到陌生的 Java 多模块或前后端仓库 | [智能项目扫描](scripts/智能项目扫描.md) | 模块、框架、依赖工具、入口、页面、接口、表和测试线索，附待核实项 |
 | 改一个字段，担心只改了接口忘记页面 | [全链路追踪和变更影响](scripts/全链路追踪与变更分析.md) | 从需求向下查实现和验收，反查直接命中、共享契约、间接依赖、未登记项和补验建议 |
 | 需要看到当前整体进度，也想知道哪些测试已失效 | [本机只读工作台](scripts/本地项目面板.md) | 浏览 16 个分区，筛状态、搜关键字、查看任务详情、导出单页 HTML |
 | 让 Claude Code 写页面、Codex 写接口 | [多 AI 协作](scripts/多AI协作.md) | 认领范围、分支、工作树、共享契约、越界检查、独立交接与转交 |
-| 想自学、反馈、参与维护或分发模板 | [演示工程](https://github.com/xxxxsn/ai-development-template/tree/v2.2.1/demo) · [维护指南](https://github.com/xxxxsn/ai-development-template/tree/v2.2.1/maintainers) | 本地可复现实例、社区入口、镜像校验、跨平台检查和可手动触发的正式发布 |
+| 想自学、反馈、参与维护或分发模板 | [演示工程](https://github.com/xxxxsn/ai-development-template/tree/v2.2.2/demo) · [维护指南](https://github.com/xxxxsn/ai-development-template/tree/v2.2.2/maintainers) | 本地可复现实例、社区入口、镜像校验、跨平台检查和可手动触发的正式发布 |
 
 新功能可以分别启用。单人用户照常使用 `start` 和 `finish` 即可。没有 Git 也能看面板、搜记忆、按编号查关联。基于提交的影响分析、创建 Git 工作树和跨电脑核对提交需要 Git。
 
@@ -206,7 +216,8 @@ flowchart TD
 | 工具或角色 | 负责什么 | 容易误会的地方 |
 | --- | --- | --- |
 | 你 | 提供用户目标、验收口径、风险边界和必要授权 | 只需要补充仓库里找不到、会改变方向的事实 |
-| Claude Code 或 Codex | 按任务读取资料、实现、运行验证、维护记录 | 需要能访问文件和命令。只读会话只能给出建议 |
+| AI 产品经理的默认入口 | 提供生成原型、修改原型、确认后生成开发文档三条独立提示词 | 不访问助手的聊天，不自动审核、发送或写入项目 |
+| Claude Code 或 Codex | 按当前阶段创建与修改原型、编写文档。获得开发要求后再按任务实现、验证、维护记录 | 需要能访问文件和命令。只读会话只能给出建议 |
 | `init-project.py`、`add-feature.py` | 创建协作文件，登记需求和设计草稿 | 不会自动生成完整的前端、服务端和数据库 |
 | `check-project.py`、`check-progress.py` | 检查结构与引用，按看板计算进度 | 无法判断页面体验、并发逻辑或测试结论是否正确 |
 | `generate-context.py` | 按任务、依赖与层级提取摘要和阅读路径 | 摘要可能截断，原文件和当前代码优先 |
@@ -226,6 +237,7 @@ flowchart TD
 
 | 你的情况 | 操作路线 |
 | --- | --- |
+| 只知道大致方向，想请 AI 先做原型 | [复制一条提示词](#product-create)，在助手里说明想法，先试可操作的 HTML |
 | 想零基础跟练 | 做完 4.1 至 4.5，进入[第七节预约案例](#practice) |
 | 想让 AI 代替你执行初始化 | 完成 4.1、4.2 后，用 [4.3 方案 A](#ai-init)。和方案 B 二选一 |
 | 准备自己敲命令 | 完成 4.1、4.2 后，用 [4.3 方案 B](#manual-init) |
@@ -236,11 +248,124 @@ flowchart TD
 
 ### 💡 我只有一个想法，先让 AI 当产品经理
 
-例如，你想做“股智控”，知道要帮个人投资者记录持仓和复盘交易，却说不清第一版该做哪些功能，也拿不准用户愿意为哪些服务付费。可以先用 **AI 产品经理** 和原型把问题讲清楚。你负责试用、提意见和确认范围。Claude Code、Codex 等助手负责追问、查证和完善设计。你确认原型之后，工具再按首版功能建立项目任务。
+**把想法直接告诉 Claude Code 或 Codex。** 面板里只选阶段、复制提示词。你可以先在助手里说想法，再把提示词贴回原对话。也可以先复制，在助手输入框里粘贴后换行写一句自己的想法，一起发送。后面试用、提意见、确认版本都在助手和浏览器之间完成，不必把回答抄回面板。
 
-**想先看效果**，在解压后的母版目录运行 `python aikit.py dashboard`，选择左侧的「AI 产品经理」，点「股智控」体验五步流程。可以先离线填写、修改、下载和试用。浏览器没有模型密钥，也不会自动把你的想法上传给外部服务。页面内的首轮建议取自内置示例和规则。想让助手根据自己的业务继续分析，可以使用每一步的阶段提示词。
+[打开面板](#product-open) · [生成第一版](#product-create) · [改一版](#product-revise) · [确认后写文档](#product-docs) · [换工具或换电脑](#product-resume) · [旧版工作区与正式审核](#product-legacy)
 
-**准备正式做项目**，请在独立项目里操作。第一次使用可直接跟着下面的例子做。已经有项目的读者跳过创建命令，先看[接入旧工程](#existing)或[升级预演](#upgrade)。
+<a name="product-open"></a>
+
+#### 打开面板，只复制当前要用的一条
+
+1. 下载并完整解压模板。在能看到 `aikit.py` 的目录打开终端，运行下方命令。Windows 上也可以用 `py -3 aikit.py dashboard`，macOS 或 Linux 上可以用 `python3 aikit.py dashboard`。缺少 Python 就先看[安装与环境检查](#setup)。
+2. 在浏览器左侧选择 **AI 产品经理**。窄屏下先展开菜单。保留终端运行即可。已经有本版导出的离线工作台，可以直接打开工作台。
+3. 选下表中的一个按钮。需要先看文字时，展开对应的「查看完整提示词」。不需要选助手、填问卷、上传原型或配置模型密钥。
+4. 回到你使用的 Claude Code 或 Codex，核对打开的目录和会话，粘贴并发送。**想法、修改意见和版本确认都在这里补充。** 本地面板不连接模型，不会读取聊天内容或代你发送。
+
+```bash
+python aikit.py dashboard
+```
+
+| 现在要做什么 | 面板上点什么 | 发送前在助手里补充什么 | 这轮拿到什么 |
+| --- | --- | --- | --- |
+| 刚有想法，想先看效果 | 复制生成原型提示词 | 没讲过才补一句谁遇到了什么麻烦 | 可独立打开并实际点击的第一版 HTML、试用路线、待核实假设 |
+| 试过了，想改一处或几处 | 复制修改原型提示词 | 修改依据是哪一版、哪里不顺、有什么必须保留 | 另存的新 HTML、修改对照、已检查和仍待试用的地方 |
+| 已经试过，明确认可这一版 | 复制生成文档提示词 | 明确指出批准的文件、所含功能、暂不做的范围，并要求整理文档 | 基于确认版的中文 Markdown、任务与验收安排、待决定事项 |
+
+**不要一次把三条都发过去。** 有了第一版后可以反复用第二条。第一次就满意可以跳过修改。有现成原型也可以从第二条开始。第三条仅用于你已经认可具体版本之后。复制一段文字不会改变项目审批状态，也不会授予开发、提交或发布权限。
+
+**先把文件存对地方。** 启动面板的位置与助手保存原型的位置可以不同。只有想法时，在母版旁边新建一个普通空目录，例如 `guzhikong-draft`，让助手在这个目录创建文件即可。已经有项目时让助手打开实际项目，遵守现有目录和协作规则。需要从第一天就保留模板管理的记录时，可以先按 [4.3](#manual-init) 创建独立协作目录。请保留母版原样，已经放入原型的非空目录以后按[旧项目接入](#existing)评估，或把审定文件迁入另建的项目。
+
+<a name="product-create"></a>
+
+#### 第一轮 · 只知道叫股智控，也能先拿到 HTML
+
+点「复制生成原型提示词」。如果以前已经在当前对话讲过想法，直接粘贴发送即可。若刚打开新对话，在复制来的文字后面加这一句。
+
+```text
+我想做个叫股智控的软件，给平时买 ETF 的人用。我自己用表格记持仓，过段时间就忘了为什么调整。想控制风险，具体要做哪些功能还没想好。第一版只用虚构数据。
+```
+
+你已经说清了使用者和烦恼。助手应主动选择最值得试的一条流程，先交能点的 HTML。细节拿不准可以标为假设。完全不知道要做什么时，才先问一个决定方向的问题。此轮无需决定框架、数据库或付费价格。股智控是本段的例子，通用提示词里没有你的产品数据。
+
+下面假设助手把第一版存成 `docs/03-prototype/guzhikong-v001.html`。这是示例文件名，实际请打开助手交付的路径。请用浏览器打开单独的原型文件。若仍看到模板的「任务看板」等菜单，打开的是开发工作台。
+
+| 你怎样试 | 值得保留的表现 | 发现问题时直接告诉助手 |
+| --- | --- | --- |
+| 新增一笔模拟持仓，再回到列表 | 名称、份额、合计同步变化 | 我保存后回到列表看不到刚加的那一笔 |
+| 故意留空名称或输入负数 | 对应位置说明原因，已填内容还在，可纠正 | 提示错误之后，别清掉我填好的其他内容 |
+| 记录一次调整理由，切换到复盘页 | 能按同一笔记录找到理由，能撤回误操作 | 复盘页只显示数量，我找不到当时写的理由 |
+| 把窗口缩窄或在手机上试 | 保存、返回、纠错都能操作 | 小屏幕上最后一个按钮被遮住了 |
+
+这些都是试用建议。实际功能以你的原型为准。试用过程中请用虚构记录，页面里的模拟结果不能证明真实交易、存储或行情服务已经接通。
+
+<a name="product-revise"></a>
+
+#### 第二轮 · 告诉助手哪一步不顺手
+
+点「复制修改原型提示词」，回原对话粘贴。如果刚才已经提过意见，就让助手从当前对话中提取。需要补充时，可以接着写下面这段。
+
+```text
+请以 docs/03-prototype/guzhikong-v001.html 为基础。
+我在持仓列表里看不到上次调整的原因。希望点一条持仓就能看到最后一次复盘，能改错，也能取消。
+保留全部已有菜单和录入流程。暂时不做自动买卖或真实账户连接。
+请另存 v002，给我新文件和最短的试用步骤，保留 v001 供我对比。
+```
+
+打开新旧两份 HTML，对照同一笔模拟记录。先验新增的要求，再重试原本正常的流程。比如点开理由、修改后取消，旧理由应当保留。再点保存，回到列表应能看到新理由。窄屏下再做一遍。找不到原件、同名文件不止一个，或用户说的版本与助手打开的版本不同，先核对正确的文件再改。
+
+你仍可继续说“我试了 v002，取消没问题，但保存后列表还是旧内容，请基于 v002 重做这一处，另存 v003”。每次都让助手保留旧版。只有同一版本的实际文件、试用结果和你的意见才能组成有用的版本记录。
+
+<a name="product-docs"></a>
+
+#### 第三轮 · 明确确认哪一版，再生成开发文档
+
+假设你已经体验并决定采用 **v002**。点「复制生成文档提示词」，在助手里附上真实的确认。下面的文字仅用于演练，换成你亲自试过的文件和范围。若还想修改，继续用上一阶段。
+
+```text
+我已试用并确认 docs/03-prototype/guzhikong-v002.html，以它作为首版设计依据。
+本次确认持仓录入、列表查看最近一次复盘、修改并保存或取消。真实行情、券商登录、自动交易和付费会员先不做。
+请按这版整理详细中文 Markdown 开发文档。每个确认功能都要能找到对应页面、操作、业务规则、需要的数据、接口、任务和验收方法。
+持久化方式还没有决定，请列出选项和影响，不要当成既定事实。这轮只交文档，不开始实现。
+```
+
+如果当前对话已明确确认同一版本和范围，无需重复输入。只有“感觉不错”“先看看”“基本可以，但还想加一页”时，助手仍需分清哪些已经同意、哪些尚未定案。不能将按钮、提示词的标题、文件里的示例或较大的版本号当成授权。
+
+**收到文档后，挑一个动作反向检查。** 比如“取消修改复盘”。在产品要求中能找到取消的含义，在交互设计中能找到按钮和返回位置，在业务规则中能确认原值保留，在数据和接口设计中能说明为什么不应产生写入，在测试里有“修改后取消，再次打开仍是旧值”的用例。最后能找到负责实现与验证的任务。若只是纯本地功能，可以明确写“无需远程接口”并说明原因，不要凭空增加服务。
+
+模板已包含从 [项目资料](docs/00-project/README.md)到[决策记录](docs/13-decisions/README.md)的分类。助手应沿用现有布局，补齐适用的设计与可验证条件。详细核对表见[产品经理手册](scripts/AI产品经理.md)。文档返回时应有实际文件清单、确认版本、缺口和未核实项。确认方案、完成文档、同意开始写业务代码是三件事。准备开始实现时请单独说明第一项要做什么。
+
+<a name="product-resume"></a>
+
+#### 没开浏览器、换助手或换电脑怎么办
+
+不用面板时，以下命令分别打印三段提示词。按需执行其中一行，复制正文给正在使用的助手。命令只输出文字，不把内容发给模型或写入系统剪贴板。
+
+```bash
+python aikit.py product prompt create
+python aikit.py product prompt revise
+python aikit.py product prompt docs
+```
+
+旁挂项目在业务根目录运行时，将命令开头换成 `python .ai-kit/aikit.py`。需要单独核查 API、数据库或测试时，再到[AI 提示词中心](#prompt-center)挑选 40 个常用场景。产品经理三条提示词独立提供，原有 01 至 40 编号不变。
+
+换工具时，请先让新助手打开包含真实原型文件的目录。换电脑时，把允许共享的原型、变更说明、确认依据和开发资料一起同步，并核对未跟踪文件。此前的聊天不会自动传给另一个助手。以下交接短句适合在第二轮尚未确认时使用。
+
+```text
+请接手股智控的原型评审。先核对当前项目规则及 docs/03-prototype 下的 v001、v002。
+目前试到 v002 的复盘取消操作，还没确认整版。只复测和说明差异，等我决定是否修改。
+如果找不到这两份文件，告诉我缺哪一份，不要重新猜一套页面。先不要生成正式文档或开发业务代码。
+```
+
+<a name="product-legacy"></a>
+
+#### 已有旧版草稿或团队要求正式审批时
+
+大多数首次体验的用户走完上面的流程即可。若手里有 v2.2.1 工作区备份，或团队需要按版本登记审批和首批任务，请打开 **AI 产品经理 → 旧版工作区**。该入口保留五步表单、示例原型、备份与配对导出。右上角「阶段提示词」可以回到默认入口。两条路径用途不同，默认入口不接收表单或导入文件。
+
+已经运行 `product begin` 或 `product import` 的工程，请先核对 `python aikit.py product status`。聊天里的确认不会自动更新磁盘上的审批状态。普通 HTML 缺少方案配对标记和功能编号，不能直接当作已登记原型。送审时还要核对同轮方案与原型实物，遵循项目规则。请先阅读下面的兼容流程，再决定是否启用项目级审核。
+
+<details>
+<summary>展开兼容教程 · 从旧版工作区到正式审批、资料准备与开工</summary>
 
 #### 第一步　给想法建一个独立目录
 
@@ -255,7 +380,7 @@ python aikit.py product status
 python aikit.py dashboard
 ```
 
-运行 `begin` 后再看 `product status`，应看到 `draft` 和版本号 0。以后换窗口说“继续”，工作区会提醒助手先做需求与原型。入口不会自动把浏览器草稿写入项目。第一次启动可将同一句想法填入表单，也可以直接从示例开始。面板运行时，使用另一个终端执行后续命令，或者保存草稿后在原终端按 Ctrl+C 停止本机服务。
+运行 `begin` 后再看 `product status`，应看到 `draft` 和版本号 0。以后换窗口说“继续”，工作区会提醒助手先做需求与原型。入口不会自动把浏览器草稿写入项目。打开「AI 产品经理 → 旧版工作区」后，可将同一句想法填入旧表单，也可以从示例开始。面板运行时，使用另一个终端执行后续命令，或者保存草稿后在原终端按 Ctrl+C 停止本机服务。
 
 #### 第二步　带着五个问题试用
 
@@ -267,7 +392,7 @@ python aikit.py dashboard
 | 体验原型 | 加一条模拟记录，核对汇总，撤销操作，再切换功能页面。下载独立 HTML 试用 | 确认操作、反馈和错误场景符合期待。无法模拟的专业逻辑单独列出来 |
 | 审核交接 | 记录意见，返回上一步保留满意部分，修改后重新预览，通过后导出配对文件 | 用户看过的是即将送审的版本，关键修改意见已处理 |
 
-**给产品经理的第一句话可以直接复制。**
+**选择旧版工作区做深入访谈时，可以这样说。** 已有清晰方向并希望马上看到原型的用户，可回到[三轮对话实战](#product-create)。
 
 ```text
 请先担任产品经理。我只知道想做一款叫股智控的工具，帮助个人投资者记录持仓和复盘交易。
@@ -337,7 +462,7 @@ python aikit.py start
 
 工具能核对文件是否变化、审核版本和编号是否衔接。实际业务规则、交互质量和自动化测试必须另外核实。技术设计中的待确认项要结合真实代码完成，不会凭空创建数据库、调用第三方服务或声称功能已上线。
 
-**把确认结果交给 Claude Code 或 Codex。**
+**另行决定开始实现后，把下段指令交给 Claude Code 或 Codex。** 若目前只需要文档，停在上面的资料核对环节即可。
 
 ```text
 请先读项目的 AGENTS.md，核对 python aikit.py product status、product check 和 start。
@@ -355,11 +480,13 @@ python aikit.py start
 - **换电脑**。将允许共享的 `ai/product.json`、对应版本目录、看板和工作文档放在同一份项目版本中，并确认已同步。个人模板、收藏和浏览器工作区需要分别备份，在新机导入。涉及私有产品资料时先核对共享范围。
 - **确认后想改需求**。保留已核对版本，评估在途任务和旧设计的影响，提交新的原型与方案，重新审批。准备下一批任务前先处理上一版未结任务，详见[产品经理完整手册](scripts/AI产品经理.md)。
 
+</details>
+
 <a name="prompt-center"></a>
 
 ### 🧰 忘了提示词，直接从场景选择
 
-在项目根运行 `python aikit.py dashboard`，进入「AI 提示词中心」。在「常用」找高频操作，或者搜索“接着做”“换电脑”“报错”“原型”“假完成”。也可以从任务详情直接进入，减少任务号抄错的情况。
+想一步拿到交互草图时，优先去[AI 产品经理](#product-start)。需要精确指定任务、审核某类技术设计或处理日常开发时，在项目根运行 `python aikit.py dashboard`，进入「AI 提示词中心」。在「常用」找高频操作，或者搜索“接着做”“换电脑”“报错”“原型”“假完成”。也可以从任务详情直接进入，减少任务号抄错的情况。
 
 1. 选一个场景。比如 `05 Bug 修复`。核对当前工程和选中的真实任务。如果只想带走通用模板，选择不带入项目数据的选项。
 2. 选择 Claude Code、Codex、Cursor、Gemini CLI 或通用 AI，再选择极简、标准或完整。日常继续用极简，跨工具交接和复杂评审可先看完整版。
@@ -443,9 +570,9 @@ cd ai-development-template
 
 **方式二 · 不用 Git，直接下载**
 
-打开[最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest)，在页面下方的 **Assets** 中选择 **Source code (zip)**。要跟着本文练习，也可以直接[下载 v2.2.1 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.2.1.zip)。
+打开[最新正式版](https://github.com/xxxxsn/ai-development-template/releases/latest)，在页面下方的 **Assets** 中选择 **Source code (zip)**。要跟着本文练习，也可以直接[下载 v2.2.2 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/tags/v2.2.2.zip)。
 
-解压后进入同时包含 `README.md`、`scripts` 和 `project.yaml` 的那一层。v2.2.1 的目录名是 `ai-development-template-2.2.1`。先打开根目录的 `README.md`，再在这个目录打开终端。请先完整解压，避免在压缩包内直接运行脚本。需要开发中的改动时，可另选[当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)。
+解压后进入同时包含 `README.md`、`scripts` 和 `project.yaml` 的那一层。v2.2.2 的目录名是 `ai-development-template-2.2.2`。先打开根目录的 `README.md`，再在这个目录打开终端。请先完整解压，避免在压缩包内直接运行脚本。需要开发中的改动时，可另选[当前主分支 ZIP](https://github.com/xxxxsn/ai-development-template/archive/refs/heads/main.zip)。
 
 **两种方式都做一次定位检查。** 在你认为是母版根目录的位置执行。
 
@@ -608,7 +735,7 @@ python scripts/init-project.py --config examples/text-reader.yaml --target ../re
 
 **需要自定义技术和流程时**，将一份样例复制到母版外，例如 `Dev/my-config.yaml`。用编辑器打开，保留原来的字段、引号和布尔值，只改自己的内容。
 
-- `template_version` 表示配置结构版本。v2.2.1 仍使用 `2.0.0` 格式，保留样例中的值即可。
+- `template_version` 表示配置结构版本。v2.2.2 仍使用 `2.0.0` 格式，保留样例中的值即可。
 - `project.name` 是显示名称。`project.code` 是短代号，建议用小写英文、数字和短横线，以字母开头。
 - `project.description` 写清「谁，在什么场景做什么，怎样算成功」。避免只写「做一个管理系统」。
 - `technology.standards` 填 [standards 目录](standards/)中已有的名称。不确定时先用空数组 `[]`，在 `technology.notes` 记录要核实的工程约束。
@@ -1238,7 +1365,7 @@ python aikit.py team check
 
 ### 6.5 短口令不够时，展开完整模板
 
-已有 40 份独立提示词。点开对应文件，复制里面的「完整提示词」。可以把 [提示词总目录](prompts/README.md) 加入常用书签。
+[AI 产品经理的三条阶段提示词](#product-start)直接按原型的进度选择。下表是另外 40 份独立提示词。点开对应文件，复制里面的「完整提示词」。可以把 [提示词总目录](prompts/README.md) 加入常用书签。
 
 | 想完成的事 | 直接打开 |
 | --- | --- |
@@ -1746,7 +1873,7 @@ python aikit.py dashboard
 如果 line_count.py 改成把空白行也计入，先列受影响的任务、测试、交付说明和待确认项，暂不修改。
 ```
 
-下一步可以按[演示项目完整操作](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/demo/README.md)继续验收。正式业务工程不会带入这套演示数据。
+下一步可以按[演示项目完整操作](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/demo/README.md)继续验收。正式业务工程不会带入这套演示数据。
 
 <a name="faq"></a>
 
@@ -1840,9 +1967,9 @@ python scripts/generate-context.py --limit 2800 --output ai/archive/resume-01.md
 
 <a name="upgrade"></a>
 
-### 8.5 我在用 v2.0.0、v2.0.1、v2.1.0 或 v2.2.0，怎么升级？怎么退回？
+### 8.5 我在用 v2.0.0、v2.0.1、v2.1.0、v2.2.0 或 v2.2.1，怎么升级？怎么退回？
 
-**第一步，分清母版和真实项目。** 只想以后用新版新建项目时，把 v2.2.1 完整解压到新目录就可以了。准备升级已生成的旧工程时，保留当前工作目录和备份，在它旁边放一份干净的新版母版。下例假设项目名为 `app`。
+**第一步，分清母版和真实项目。** 只想以后用新版新建项目时，把 v2.2.2 完整解压到新目录就可以了。准备升级已生成的旧工程时，保留当前工作目录和备份，在它旁边放一份干净的新版母版。下例假设项目名为 `app`。
 
 **第二步，在新版母版预演。** 不要在旧项目里重新运行初始化。
 
@@ -1871,6 +1998,8 @@ python aikit.py upgrade --target ../app --rollback 实际备份ID --apply
 
 备份默认在本机用户主目录下的 `.ai-kit/backups/`，需保留原项目路径和本机用户。升级后又被编辑过的文件会触发保护。多文件操作中断、无法识别历史版本或没有本机备份时，请按[升级与回滚手册](scripts/升级与回滚.md)处理。不要覆盖自定义文件或伪造基线。
 
+**从 v2.2.1 升级后怎样找到旧入口？** 用新版工具重新打开面板，进入「AI 产品经理 → 旧版工作区」。升级前的浏览器草稿请先下载工作区备份。已有正式记录用 `product status` 核对，不必为了找回旧入口重新初始化、送审或批准。旧的离线快照不会自动变成新页面。只想用三条通用提示词时，也可以在干净的新母版复制，回到原项目里的助手对话再粘贴，不必先升级业务项目。
+
 **升级后的选做项。** 新建项目会准备六类记忆文件。已有工程若尚无这些页面，可在实际协作根中先执行 `python aikit.py memory init`，核对清单后执行 `python aikit.py memory init --apply` 补齐缺页。项目记忆、个人偏好和新增业务资料不随工具回滚删除。未使用团队协作或扩展映射时，不必创建 `ai/team.json` 或 `ai/trace.json`。
 
 ### 8.6 保留一张自检清单
@@ -1897,6 +2026,6 @@ python aikit.py upgrade --target ../app --rollback 实际备份ID --apply
 ### 8.7 获取帮助、参与贡献和维护自己的版本
 
 - 有使用问题、想讨论改进方法或展示接入经验，欢迎到 [GitHub Discussions](https://github.com/xxxxsn/ai-development-template/discussions)。公开发帖前，请去掉业务源码、账号、密钥、内网地址、真实交接和客户资料。
-- 已有可复现的错误，用 [Issue 表单](https://github.com/xxxxsn/ai-development-template/issues/new/choose) 提供脱敏的最小示例、工具版本、系统、Python 版本、命令和预期结果。涉及安全问题时先查看[安全报告说明](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/SECURITY.md)。
-- 想参与维护，阅读[贡献指南](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/CONTRIBUTING.md)、[路线图](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/ROADMAP.md)、[行为准则](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/CODE_OF_CONDUCT.md)和[支持范围](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/SUPPORT.md)。
-- 维护模板分支时，使用[发行维护指南](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/maintainers/README.md)同步两份首页、核对清单并检查压缩包。普通业务项目无需复制仓库的发行工作流。模板许可证见 [MIT 原文](scripts/LICENSE.md)，署名 xxxxsn。
+- 已有可复现的错误，用 [Issue 表单](https://github.com/xxxxsn/ai-development-template/issues/new/choose) 提供脱敏的最小示例、工具版本、系统、Python 版本、命令和预期结果。涉及安全问题时先查看[安全报告说明](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/SECURITY.md)。
+- 想参与维护，阅读[贡献指南](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/CONTRIBUTING.md)、[路线图](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/ROADMAP.md)、[行为准则](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/CODE_OF_CONDUCT.md)和[支持范围](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/SUPPORT.md)。
+- 维护模板分支时，使用[发行维护指南](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/maintainers/README.md)同步两份首页、核对清单并检查压缩包。普通业务项目无需复制仓库的发行工作流。模板许可证见 [MIT 原文](scripts/LICENSE.md)，署名 xxxxsn。

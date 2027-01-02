@@ -44,7 +44,8 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
        verify     显式运行本地验证，记录结果和关联文件快照
        handoff    预演或保存交接记录
        finish     收工核对，可同时保存本次交接
-规划   product      需求访谈、原型版本、用户确认及开发资料，先用 product status
+规划   product      用 product prompt create、revise 或 docs 取得阶段提示词
+                    用 product status 查看已有项目审核状态
        prompt       40 个场景，用 prompt list 或 prompt show 03
 增强   preferences  管理本机偏好或向项目导入可共享字段
        memory       建立、追加、检索六类长期记忆

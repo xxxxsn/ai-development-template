@@ -62,6 +62,8 @@ def main():
     manifest = parse(raw(ROOT, MANIFEST), MANIFEST)
     check_map(manifest)
     html = {name for name in manifest if name.lower().endswith(('.html', '.htm'))}
+    if 'scripts/product_prompts.py' not in manifest:
+        raise ValueError('缺少产品经理阶段提示词，请使用完整发行母版')
     if html != set(PANEL_FILES):
         raise ValueError('面板模板不完整或包含未批准的 HTML 文件，请使用完整发行母版')
     plan = {}

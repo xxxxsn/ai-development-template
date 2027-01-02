@@ -62,7 +62,10 @@ def local_file(root, name):
 
 
 def text(root, name):
-    path = local_file(root, name)
+    return read_single(local_file(root, name))
+
+
+def read_single(path):
     if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 4 * 1024 * 1024:
         raise ValueError
     return path.read_text(encoding="utf-8-sig")
@@ -396,12 +399,24 @@ def collect(root, report):
                 ev = row[7]
                 if not ev.startswith("ai/sessions/") or not ev.endswith(".md"):
                     raise ValueError
-                local_file(root, ev)
-                node["证据"] = prefix + ev
-                evidence = text(root, ev)
+                masked = not plain(ev)
+                if masked:
+                    if not re.fullmatch(rf"ai/sessions/{re.escape(task)}-verify-[a-f0-9]{{16}}\.md", ev):
+                        raise ValueError
+                    # 旧记录的随机编号偶尔连续出现 12 位数字。只接受本任务的完整机器记录，
+                    # 验证成功才读关联项，不在输出、路径索引或面板中披露原编号。
+                    evidence = read_single(safe(root, ev))
+                    verified = receipt(root, ev, row, links, known, expected)
+                    node["证据"] = "〔验收文件名已隐藏〕"
+                else:
+                    evidence = text(root, ev)
+                    node["证据"] = prefix + ev
                 if MARK in evidence or "-verify-" in ev:
-                    encoded = evidence.split(MARK + "\n\n```json\n", 1)[1].split("\n```", 1)[0]
-                    info = json.loads(encoded, object_pairs_hook=pairs)
+                    if masked:
+                        info = verified
+                    else:
+                        encoded = evidence.split(MARK + "\n\n```json\n", 1)[1].split("\n```", 1)[0]
+                        info = json.loads(encoded, object_pairs_hook=pairs)
                     if info["task"] != task or not isinstance(info["extra"], list):
                         raise ValueError
                     extra = info["extra"]
@@ -415,7 +430,8 @@ def collect(root, report):
                         if (not checked.is_file() or checked.stat().st_nlink != 1 or
                                 checked.stat().st_size > 64 * 1024 * 1024):
                             raise ValueError
-                    receipt(root, ev, row, links, known, expected)
+                    if not masked:
+                        receipt(root, ev, row, links, known, expected)
                     node["验收记录"] = "执行记录与关联快照一致"
                 else:
                     if not re.search(r"(?<![\w-])" + task + r"(?![\w-])", evidence):
@@ -468,7 +484,7 @@ def analyze(root, mode, targets, changed, base, report):
                     files.add(value)
                 if field == "接口路径":
                     lookup[value.split(" ")[-1]].add(task)
-        if node["证据"]:
+        if node["证据"] and node["证据"].endswith(".md"):
             files.add(node["证据"])
             lookup[node["证据"]].add(task)
         used.update(node["文档映射"])

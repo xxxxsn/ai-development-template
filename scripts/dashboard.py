@@ -21,6 +21,7 @@ from doctor import LABELS, git_report, inventory
 from team import assignments, business
 from upgrade import RELEASE
 from product import summary
+from product_prompts import PROMPTS
 from prompt_center import embed, asset
 
 MASK = re.compile(r'(?i)(?:gh[pousr]_|github_pat_|glpat-|sk-|xox[baprs]-)[a-zA-Z0-9_-]{10,}|'
@@ -155,6 +156,8 @@ def model(root):
 def render(root, live):
     data = model(root)
     data['live'] = live
+    # 固定的发行正文不走项目字段的 550 字脱敏摘要。仍经下方 JSON 转义。
+    data['productPrompts'] = PROMPTS
     encoded = json.dumps(data, ensure_ascii=False).replace('<', r'\u003c').replace('>', r'\u003e').replace('&', r'\u0026')
     html = read(ROOT, 'scripts/dashboard.html')
     if html.count('/*AIKIT_PAYLOAD*/') != 1:

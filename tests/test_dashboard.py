@@ -94,6 +94,10 @@ class DashboardTests(unittest.TestCase):
             status, body, cache = request(u.path)
             self.assertEqual((status, cache), (200, 'no-store'))
             self.assertNotIn('后来加入的任务', body)
+            live = json.loads(re.search(r'id="model">(.+?)</script>', body)[1])
+            snapshot, _ = self.page()
+            self.assertTrue(live['live'])
+            self.assertEqual(live['productPrompts'], snapshot['productPrompts'])
             self.cmd('feature', '--id', '4', '--title', '后来加入的任务', '--goal', '查看', '--accept', '展示', '--apply')
             self.assertIn('后来加入的任务', request(u.path)[1])
         finally:

@@ -58,11 +58,15 @@ When moving computers, transfer your intended work through your usual reviewed w
 
 ## Turn a rough idea into a reviewed prototype
 
-Run `python aikit.py dashboard` to explore **AI 产品经理** and **AI 提示词中心**. The 40 scenarios are also available through `python aikit.py prompt list` and `python aikit.py prompt show 03 --short`. Use the local planning steps to draft an idea and select first-release features. Download the plan JSON, standalone HTML prototype and a private workspace backup. The panel does not contact a model or execute project code. Paste a stage prompt into your chosen assistant for deeper analysis.
+Run `python aikit.py dashboard` and select **AI 产品经理**. Copy any of the three prompts directly into Claude Code or Codex. Describe your idea in that conversation. The dashboard never sends the prompt, reads the conversation, or calls an AI service. The prompts work in either assistant without selecting a provider.
 
-Inside a generated workspace, `python aikit.py product begin --idea "My goal" --apply` enables the optional review flow. Import the paired plan and prototype, review the specific revision with the owner and record only a genuine approval. Preview `product prepare` before writing the planning documents and P0 tasks. Check `product status` and `product check` before development. Existing projects remain inactive unless explicitly opted in. See the [product guide](scripts/AI产品经理.md) and [prompt guide](scripts/AI提示词中心.md).
+1. **生成原型** · `python aikit.py product prompt create` asks for an offline, clickable HTML file with a short walkthrough. If the assistant already has the idea, send the prompt as is.
+2. **修改原型** · `python aikit.py product prompt revise` asks for an updated file with the original preserved. When switching tools, supply the exact file and your feedback.
+3. **确认后生成开发文档** · `python aikit.py product prompt docs` requires explicit approval of the reviewed version before documenting the product, interactions, architecture, data, interfaces, acceptance tests and tasks. Authorizing these documents does not start implementation.
 
-## Explore v2.2.1 and upgrade safely
+The **旧版工作区** entry retains the earlier local planner and its paired exports. Formal review is optional for new users. If enabled, check `product status`, use the matching plan and prototype, respect the approval record and verify `product check`. Ordinary HTML files cannot be imported as a paired review package. The separate library of 40 scenarios is still available via `python aikit.py prompt list`. See the [product guide](scripts/AI产品经理.md) and [prompt guide](scripts/AI提示词中心.md).
+
+## Explore v2.2.2 and upgrade safely
 
 Use `python aikit.py COMMAND --help` with `preferences`, `memory`, `scan`, `trace`, `impact`, `dashboard` or `team` for personal settings, durable project notes, repository inventory, traceability, change review, a local dashboard and coordination across tasks.
 

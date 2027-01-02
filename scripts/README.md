@@ -8,7 +8,8 @@
 
 | 统一命令 | 对应脚本或组合操作 | 详细说明 |
 |---|---|---|
-| `product` | `product.py` | [访谈、原型、审核、生成资料、放行及重新评审](AI产品经理.md) |
+| `product prompt` | `product.py`、`product_prompts.py` | [显示生成原型、修改原型或确认后整理文档的通用提示词](AI产品经理.md) |
+| `product` | `product.py` | [查看已有审批，按需登记、核对版本及生成基线资料](AI产品经理.md) |
 | `prompt` | `prompt_center.py` | [检索 40 个场景、原文和个人模板](AI提示词中心.md) |
 | `init`、`feature` | `init-project.py`、`add-feature.py` | 创建工作区或在工作区登记需求 |
 | `task`、`handoff` | `update-task.py`、`save-handoff.py` | 状态变更、保存现场会更新本任务恢复索引 |
@@ -66,6 +67,20 @@ kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的�
 | `dashboard` | 启动本机只读服务，终端按 Ctrl+C 关闭 | `--output ../核对.html` 直接在工程外新建文件，不启动服务 |
 
 **路径特别提醒**　`scan --output` 相对业务根，`dashboard --output` 相对终端当前目录，`ai/trace.json` 和认领范围以业务根为起点。旁挂工程可在业务根运行 `python .ai-kit/aikit.py 命令`。扫描未接入的项目请从可信母版传 `--root`。如不确定是否会写文件，先查看具体子命令的 `--help`，不要对所有命令机械追加 `--apply`。
+
+### 没有浏览器时如何拿到产品经理提示词
+
+三个子命令只向终端输出 UTF-8 正文。任选一行，复制输出到 Claude Code 或 Codex。不要把命令本身当作提示词发过去。终端不会代写系统剪贴板、执行 AI 任务或把你的项目内容插入正文。
+
+| 你现在有什么 | 要执行的命令 | 向 AI 额外提供什么 |
+|---|---|---|
+| 还没有可看的页面 | `python aikit.py product prompt create` | 同一对话已有想法就直接发。新对话末尾添一句谁在何时遇到什么难题 |
+| 手上有一版原型 | `python aikit.py product prompt revise` | 具体版本、可访问的原件和反馈。提供当前对话里没有的信息就行 |
+| 试过并决定采用某版 | `python aikit.py product prompt docs` | 明确版本号、范围、同意生成文档的表达和任何保留意见。启用正式审核时先查该工程的审核记录 |
+
+在旁挂工程把开头替换成 `python .ai-kit/aikit.py`。没有阶段名、阶段拼写错误或额外添加 `--apply` 时命令会以参数错误退出。用 `python aikit.py product prompt --help` 查看阶段名。仅执行 `python aikit.py product` 仍然查看审核状态。`prompt list` 属于独立的 40 场景目录，产品经理三段没有占用其编号。
+
+浏览器出现剪贴板授权限制时，展开相应阶段查看全文，或读取上述命令的标准输出。先确认发往哪个项目、哪个对话。仅查看模板不需要建立项目审批。不要用公开粘贴站或实际业务凭据测试复制。
 
 ## 二、首次初始化
 

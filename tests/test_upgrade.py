@@ -80,7 +80,7 @@ class UpgradeTests(unittest.TestCase):
         # 无 Git 的解压版也能测试升级。用隔离副本构造一对匹配的发行基线，
         # 不复用工作区声明作为正式发行依据。另有独立测试直接使用真实历史标签。
         meta = json.loads((root / META).read_text(encoding='utf-8'))
-        self.assertEqual(meta['release'], '2.2.1')
+        self.assertEqual(meta['release'], '2.2.2')
         meta['release'] = '2.2.0'
         (root / META).write_text(json.dumps(meta), encoding='utf-8')
         versions = json.loads((self.new / LEGACY).read_text(encoding='utf-8'))
@@ -157,13 +157,13 @@ class UpgradeTests(unittest.TestCase):
         path = self.app / META
         expected = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(expected['schema'], '2.0.0')
-        self.assertEqual(expected['release'], '2.2.1')
+        self.assertEqual(expected['release'], '2.2.2')
         self.assertIn('无需变更', self.cmd('--apply'))
         # 确保即使伪造的摘要与定制文件一致，也不能把它当作发行版覆盖。
         (self.app / KIT).write_bytes(b'# local changes')
         altered = {**expected['managed'], KIT: hashlib.sha256(b'# local changes').hexdigest()}
         for case in [None, '损坏', '{}', {'release': '2.3.0'}, {'release': '2.0.1'},
-                     {'release': '2.2.0'}, {'release': '2.1.0'}, {'release': []},
+                     {'release': '2.2.1'}, {'release': '2.2.0'}, {'release': '2.1.0'}, {'release': []},
                      {'schema': '9'}, {'format': True}, {'managed': altered},
                      {'managed': {KIT: expected['managed'][KIT]}}, {'unknown': True}]:
             with self.subTest(case=str(case)[:40]):
@@ -183,6 +183,11 @@ class UpgradeTests(unittest.TestCase):
         original = json.loads(listing.read_text(encoding='utf-8'))
         self.init()
         before = snapshot(self.app)
+        reduced = {k: v for k, v in original.items() if k != 'scripts/product_prompts.py'}
+        listing.write_text(json.dumps(reduced), encoding='utf-8')
+        self.assertIn('清单缺少 scripts/product_prompts.py', self.cmd('--apply', code=2))
+        self.assertIn('缺少产品经理阶段提示词', self.cmd('--mode', 'adopt', script='init-project', code=2))
+        self.assertEqual(snapshot(self.app), before)
         for missing in PANELS:
             reduced = {k: v for k, v in original.items() if k != missing}
             listing.write_text(json.dumps(reduced), encoding='utf-8')
@@ -409,10 +414,10 @@ upgrade.entry(upgrade.main)
                 self.assertIn('ai/tasks/T-002/RESUME.md', preserved)
                 self.assertIn(proof, preserved)
                 before = snapshot(self.app)
-                self.assertIn(version + ' → 2.2.1', self.cmd('--check'))
+                self.assertIn(version + ' → 2.2.2', self.cmd('--check'))
                 self.assertEqual(before, snapshot(self.app))
                 ident = self.apply()
-                self.assertIn('v2.2.1', cli('--version'))
+                self.assertIn('v2.2.2', cli('--version'))
                 for name in PANELS:
                     self.assertEqual((root / name).read_bytes(),
                                      (self.new / name).read_text(encoding='utf-8-sig').encode())
@@ -431,7 +436,7 @@ upgrade.entry(upgrade.main)
                     self.assertIn('仅此项目的私有处理规则', custom.read_text(encoding='utf-8'))
                     self.assertNotIn('仅此项目的私有处理规则', markup)
                 self.assertEqual(json.loads((root / META).read_text(encoding='utf-8'))['release'],
-                                 '2.2.1')
+                                 '2.2.2')
                 cli('check')
                 self.assertIn('继续旧任务的范围核对', cli('context', '--task', 'T-002'))
                 self.assertIn('无需变更', self.cmd('--check'))
@@ -440,6 +445,83 @@ upgrade.entry(upgrade.main)
                 self.assertEqual(before, snapshot(self.app))
                 self.assertIn(tag, cli('--version'))
                 cli('check')
+
+    def test_v221_product_upgrade_and_rollback(self):
+        """旧审批、配对原型、授权状态和文档不随工具升级或复制提示词而改变。"""
+        old = self.from_tag('v2.2.1')
+        history = json.loads((self.new / LEGACY).read_bytes())
+        # 固定 v2.2.1 真实配对算法下的最小测试样本，避免用新算法重写旧资料。
+        plan, proto = self.base / 'plan.json', self.base / 'prototype.html'
+        plan.write_text(json.dumps(dict(
+            format='ai-kit-product/1', name='旧项目', idea='登记工作时间', audience='个人',
+            pain='容易漏记', value='快速记录', business='自用', platform='桌面', constraints='本机处理',
+            competition='手工登记', history=['旧项目记录'], features=[
+                dict(id='F-001', name='登记', priority='P0', description='录入时长', acceptance='可以新增记录')
+            ]), ensure_ascii=False), encoding='utf-8')
+        proto.write_text('<!doctype html><meta name="ai-kit-plan" content="dba06e97">'
+                         '<button data-feature="F-001">旧版私有演示</button>', encoding='utf-8')
+        for mode, status in [('new', 'draft'), ('adopt', 'approved'), ('sidecar', 'ready')]:
+            with self.subTest(mode=mode, status=status):
+                self.app = self.base / ('v221-' + mode)
+                if mode != 'new':
+                    self.app.mkdir()
+                    (self.app / 'AGENTS.md').write_text('保留业务入口', encoding='utf-8')
+                self.init(mode, old)
+                root = self.app / '.ai-kit' if mode == 'sidecar' else self.app
+                meta = json.loads((root / META).read_bytes())
+                self.assertEqual(meta['release'], '2.2.1')
+                self.assertEqual(meta['managed'], history['2.0.0'] | history['2.2.1'])
+
+                def cli(*args):
+                    return self.invoke([str(root / 'aikit.py'), *args])
+
+                cli('product', 'import', '--plan', str(plan), '--prototype', str(proto), '--apply')
+                if status != 'draft':
+                    cli('product', 'approve', '--revision', '1', '--reviewer', '回归样本',
+                        '--confirm', '确认原型', '--apply')
+                if status == 'ready':
+                    cli('product', 'prepare', '--revision', '1', '--apply')
+
+                def project_data():
+                    return {k: v for k, v in snapshot(root).items()
+                            if k.startswith(('docs/', 'ai/')) or k in ('project.yaml', 'README.md')}
+
+                (root / 'docs/本轮评语.md').write_text('保留我的修改意见', encoding='utf-8')
+                before, data = snapshot(self.app), project_data()
+                self.assertIn('2.2.1 → 2.2.2', self.cmd('--check'))
+                self.assertEqual(before, snapshot(self.app))
+                ident = self.apply()
+                self.assertIn('v2.2.2', cli('--version'))
+                self.assertEqual(json.loads((root / META).read_bytes())['schema'], '2.0.0')
+                if mode == 'adopt':
+                    self.assertEqual((root / 'AGENTS.md').read_bytes(), before['AGENTS.md'])
+                out = self.base / (mode + '.html')
+                cli('dashboard', '--output', str(out))
+                html = out.read_text(encoding='utf-8')
+                self.assertNotIn('旧版私有演示', html)
+                model = json.loads(html.split('id="model">', 1)[1].split('</script>', 1)[0])
+                self.assertEqual((model['release'], model['product']['status']), ('2.2.2', status))
+                prompts = model['productPrompts']
+                self.assertEqual(set(prompts), {'create', 'revise', 'docs'})
+                for phase, text in prompts.items():
+                    self.assertTrue(text.strip())
+                    self.assertEqual(cli('product', 'prompt', phase).strip(), text.strip())
+                self.assertEqual(data, project_data())
+                self.assertEqual(json.loads(cli('product', 'status', '--json'))['status'], status)
+                self.cmd('--rollback', ident, '--apply')
+                self.assertEqual(before, snapshot(self.app))
+                self.assertEqual(json.loads(cli('product', 'status', '--json'))['status'], status)
+
+    def test_v221_personal_prompt_module_or_panel_conflict(self):
+        self.init('new', self.from_tag('v2.2.1'))
+        for key in ('scripts/product_prompts.py', 'scripts/product_panel.html'):
+            (self.app / key).write_bytes(b'local changes')
+        before = snapshot(self.app)
+        result = self.cmd('--apply', code=1)
+        for key in ('scripts/product_prompts.py', 'scripts/product_panel.html'):
+            self.assertIn(key, result)
+        self.assertEqual(before, snapshot(self.app))
+        self.assertFalse(list(self.home.iterdir()))
 
     def test_v220_prompt_collision_and_genuine_baseline(self):
         self.init('new', self.from_tag('v2.2.0'))

@@ -70,7 +70,7 @@ def check_links(root, text):
 def expected(root):
     # 仅分发经过审查的面板模板片段，不收录任何业务原型、浏览器导出或本地快照。
     names = FIRST | AI | DOCS | {'scripts/dashboard.html', 'scripts/prompt_center.html',
-                                 'scripts/product_panel.html', 'scripts/LICENSE.md'}
+                                 'scripts/product_panel.html', 'scripts/product_prompts.py', 'scripts/LICENSE.md'}
     for folder, suffixes in TYPES.items():
         base = root / folder
         require(base.is_dir() and not base.is_symlink(), '缺少模板目录 ' + folder)

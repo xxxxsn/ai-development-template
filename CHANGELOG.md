@@ -1,5 +1,35 @@
 # 变更记录
 
+## [v2.2.2](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.2) · 2027-01-02 · 把想法告诉 AI，先看原型再写文档
+
+[新手教程](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/README.md#product-start) · [三阶段完整示例](scripts/AI产品经理.md) · [面板操作](scripts/本地项目面板.md) · [升级和回滚](scripts/升级与回滚.md)
+
+### AI 产品经理
+
+在可信的模板目录运行 `python aikit.py dashboard`，点「AI 产品经理」。三个按钮分别复制完整提示词，Claude Code 与 Codex 均可使用。面板不要求填写想法，不上传文件，不连接在线模型。
+
+1. **生成原型**　已有想法就粘贴到原对话。新对话在末尾加一句想法。助手先给可以点击的独立 HTML、文件位置和试用步骤。
+2. **修改原型**　在对话中指出原件和意见。保留前一版，另存新版，逐项核对改动和回归结果。
+3. **确认后生成开发文档**　用户明确认可指定版本后，整理需求、页面行为、架构、接口、数据、测试和任务。缺少确认先核对，建档结束后等待单独的开发指令。
+
+在终端也能读取相同正文。任选一行执行。
+
+```bash
+python aikit.py product prompt create
+python aikit.py product prompt revise
+python aikit.py product prompt docs
+```
+
+### 兼容、升级与验证
+
+旧版五步规划、备份、导入和配对导出保留在「旧版工作区」。已有审核与放行条件继续生效。复制正文不写项目，不代表用户同意，也不会把普通 HTML 自动转换为登记过的审批资料。40 个场景的编号与使用方法保持不变。
+
+允许从 v2.0.0、v2.0.1、v2.1.0、v2.2.0、v2.2.1 创建的受支持工作区预演升级。请在新母版运行 `python aikit.py upgrade --target ../已有项目 --check` 核对差异。保留业务 README 和用户自定义内容，勿直接覆盖工作区。旧离线面板需重新导出。
+
+修复旧版随机验收记录编号包含连续长数字时，追踪报告偶尔找不到关联任务的问题。旧记录仍需验证，敏感编号不显示。
+
+本版增加三阶段正文一致性、旧版升级与回滚、剪贴板回退及桌面和手机宽度下的交互回归。验证不调用外部模型。实际生成物仍由用户亲自试用与确认。
+
 ## [v2.2.1](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.1) · 2027-01-01 · AI 产品经理与 40 个场景提示词
 
 [中文新手教程](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/README.md) · [产品经理手册](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/AI产品经理.md) · [提示词中心手册](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/AI提示词中心.md) · [升级与回滚](https://github.com/xxxxsn/ai-development-template/blob/v2.2.1/scripts/升级与回滚.md)

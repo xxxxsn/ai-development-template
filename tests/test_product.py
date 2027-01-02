@@ -1,5 +1,6 @@
 """从真实日常入口验证新手流程、隔离、审查版本及旧工作区退化处理。"""
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -10,6 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from product import pairing, DOCUMENTS
+from product_prompts import PROMPTS
 
 
 class ProductTests(unittest.TestCase):
@@ -39,6 +41,40 @@ class ProductTests(unittest.TestCase):
         self.assertNotIn('Traceback', text)
         self.assertEqual(p.returncode == 0, ok, text[-1100:])
         return text
+
+    def test_stage_prompts_identical_to_snapshot_do_not_copy_private_data_or_approve(self):
+        self.product('begin', '--idea', '只在磁盘留存的测试想法', '--apply')
+        before = {p: p.read_bytes() for p in self.project.rglob('*') if p.is_file()}
+        output = self.base / '产品经理快照.html'
+        self.run_cli('dashboard', '--output', output)
+        payload = json.loads(re.search(r'id="model">(.+?)</script>', output.read_text(encoding='utf-8'))[1])
+        self.assertEqual(payload['product']['status'], 'draft')
+        self.assertEqual(payload['productPrompts'], PROMPTS)
+        self.assertEqual(set(PROMPTS), {'create', 'revise', 'docs'})
+        self.assertGreater(len(PROMPTS['docs']), 550, '覆盖普通项目摘要截断边界')
+        for stage in PROMPTS:
+            text = self.product('prompt', stage).rstrip()
+            self.assertEqual(text, payload['productPrompts'][stage])
+            for private in ('只在磁盘留存的测试想法', self.p['name'], '股智控', str(self.project)):
+                self.assertNotIn(private, text)
+            for word in ('AGENTS.md', 'CLAUDE.md', '不构成批准', '不写业务代码', '不推送'):
+                self.assertIn(word, text)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob('*') if p.is_file()})
+
+    def test_stage_specific_contracts_and_prompt_errors(self):
+        for stage, words in {
+                'create': ('当前对话', '直接画出第一版', '独立 HTML', '模拟数据', '离线可用', '可打开'),
+                'revise': ('原文件另存', '递增版本号', '保留原版', '复查', '旧版的确认不能沿用'),
+                'docs': ('明确认可', '暂停建档', 'draft', 'approved', 'ready', 'stale', 'invalid',
+                         '接口方法', '数据表字段', '验收', '交接', '待决问题', '等我另外明确要求开始开发'),
+        }.items():
+            for word in words:
+                self.assertIn(word, PROMPTS[stage])
+        self.product('prompt', ok=False)
+        self.product('prompt', 'approve', ok=False)
+        self.product('prompt', 'docs', '--apply', ok=False)
+        self.assertFalse((self.project / 'ai/product.json').exists())
+        self.assertEqual(self.status(), 'inactive')
 
     def snapshot(self):
         self.plan.write_text(json.dumps(self.p, ensure_ascii=False), encoding='utf-8')

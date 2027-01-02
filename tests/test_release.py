@@ -20,7 +20,7 @@ finally:
     sys.path.pop(0)
 
 SHA = 'a' * 40
-TAG = 'v2.2.1'
+TAG = 'v2.2.2'
 
 
 class FakeAPI:
@@ -74,11 +74,11 @@ class ReleaseTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         root = Path(work.name).resolve() / '临时母版'
         shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns('.git', '__pycache__', '.venv'))
-        (root / 'README.md').write_text('# AI 通用开发模板 v2.2.1\n\n'
+        (root / 'README.md').write_text('# AI 通用开发模板 v2.2.2\n\n'
             '[中文](scripts/升级与回滚.md) [锚点](#a) [地址](https://example.org/)\n',
             encoding='utf-8')
         (root / 'CHANGELOG.md').write_text(
-            '## [v2.2.1](https://github.com/example/project/releases/tag/v2.2.1) · 本次\n'
+            '## [v2.2.2](https://github.com/example/project/releases/tag/v2.2.2) · 本次\n'
             '参见[文档](README.md)。\n## [旧版](旧版)\n历史版本\n', encoding='utf-8')
         sync.synchronize(root, apply=True, refresh=True)
         return root
@@ -93,6 +93,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(len([k for k in files if k.startswith('prompts/') and
                               Path(k).name[:2].isdigit() and k.endswith('.md')]), 40)
         self.assertIn('scripts/LICENSE.md', files)
+        self.assertIn('scripts/product_prompts.py', files)
         self.assertTrue(all(x not in files for x in ('LICENSE', 'README_EN.md', sync.MIRROR,
                         'SUPPORT.md', 'SECURITY.md', 'CONTRIBUTING.md', 'ROADMAP.md')))
         self.assertFalse(any(k.startswith(('tests/', '.github/', 'maintainers/')) for k in files))
@@ -139,7 +140,7 @@ class ReleaseTests(unittest.TestCase):
         before = sync.read(root / sync.MANIFEST)
         sync.synchronize(root, apply=True, refresh=True)
         self.assertEqual(sync.read(root / sync.MANIFEST), before)
-        for name in ('scripts/prompt_center.html', 'scripts/product_panel.html'):
+        for name in ('scripts/prompt_center.html', 'scripts/product_panel.html', 'scripts/product_prompts.py'):
             page = root / name
             contents = page.read_bytes()
             page.unlink()
@@ -150,7 +151,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_versions_and_manual_trigger(self):
         root = self.fixture()
-        for invalid in ('v2.2', 'v2.1.0', 'v2.2.0', 'v2.2.1\n', 'v02.2.1', 'v2.2.1 --help', '$(exit)'):
+        for invalid in ('v2.2', 'v2.1.0', 'v2.2.0', 'v2.2.1', 'v2.2.2\n', 'v02.2.2', 'v2.2.2 --help', '$(exit)'):
             with self.assertRaises(ValueError):
                 release.local_check(root, invalid)
         (root / 'CHANGELOG.md').write_text('## 其他版本\n', encoding='utf-8')
@@ -191,7 +192,7 @@ class ReleaseTests(unittest.TestCase):
         with zipfile.ZipFile(blob, 'w') as z:
             for file in root.rglob('*'):
                 if file.is_file():
-                    z.write(file, 'ai-development-template-2.2.1/' + file.relative_to(root).as_posix())
+                    z.write(file, 'ai-development-template-2.2.2/' + file.relative_to(root).as_posix())
         with patch.object(release.subprocess, 'check_output',
                           side_effect=[SHA.encode(), b'', blob.getvalue()]):
             raw = release.archive(root, SHA, TAG)
@@ -200,10 +201,10 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual([m for m, _, _ in api.writes], ['POST'] * 4 + ['PATCH'])
         self.assertEqual(api.writes[0][2], {'ref': 'refs/tags/' + TAG, 'sha': SHA})
         self.assertTrue(api.writes[1][2]['draft'])
-        self.assertIn('/blob/v2.2.1/README.md', api.writes[1][2]['body'])
+        self.assertIn('/blob/v2.2.2/README.md', api.writes[1][2]['body'])
         self.assertEqual(api.writes[2][2], raw)
         self.assertEqual(api.writes[3][2].decode(), hashlib.sha256(raw).hexdigest() +
-                         '  ai-development-template-v2.2.1.zip\n')
+                         '  ai-development-template-v2.2.2.zip\n')
         self.assertFalse(api.writes[4][2]['draft'])
         bad = FakeAPI()
         bad.incomplete = True

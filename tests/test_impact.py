@@ -134,6 +134,15 @@ class ImpactTests(unittest.TestCase):
         self.write(BOARD, (self.project / BOARD).read_text(encoding="utf-8").replace(
             "ai/sessions/demo.md", "ai/sessions/" + ev.name))
         self.assertIn("快照一致", self.report("trace", "test_actual.py")["链路"][0]["验收记录"])
+        # 老版本 16 位随机值可能恰好都是数字。文件名仍要隐藏，真实快照应能回查。
+        self.assertNotRegex(ev.name, r"[0-9]{10,}")
+        numeric = ev.with_name("T-021-verify-0123456789012345.md")
+        ev.rename(numeric)
+        self.write(BOARD, (self.project / BOARD).read_text(encoding="utf-8").replace(ev.name, numeric.name))
+        linked = self.report("trace", "test_actual.py")
+        self.assertEqual(linked["直接任务"], ["T-021"])
+        self.assertIn("快照一致", linked["链路"][0]["验收记录"])
+        self.assertNotIn("0123456789012345", str(linked))
         self.write("test_actual.py", "测试变动")
         self.assertIn("过期", str(self.report("trace", "T-021", "--strict", ok=False)["缺口"]))
 

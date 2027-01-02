@@ -8,8 +8,47 @@
  const stage=n=>check(find('#pmRoot [aria-current="step"]').dataset.index===String(n)&&document.documentElement.scrollWidth<=innerWidth+1,'步骤与宽度 '+n);
  const type=(s,text)=>{const el=find(s);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))};
  const before=JSON.stringify(D);
- openPage('product');stage(0);act('next');stage(0);
+ // 三段共用提示词的内容完全由工具提供，页面不要求填写任何信息。
+ openPage('product');
+ const stageKeys=['create','revise','docs'],writes=[];
+ const copyStage=k=>click('[data-pm="copy-stage"][data-stage="'+k+'"]');
+ const promptSpace=()=>check($('pmStages')&&!find('#pmRoot input,#pmRoot textarea,#pmRoot select,[data-pm="import"]')&&
+  find('#intro').innerText.includes('Claude Code')&&find('#intro').innerText.includes('Codex')&&
+  document.querySelectorAll('#pmStages [data-pm="copy-stage"]').length===3,'默认纯提示词入口');
+ promptSpace();
+ const clipboard=Object.getOwnPropertyDescriptor(navigator,'clipboard'),oldCommand=document.execCommand;
+ try{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>writes.push(text)}});
+  for(const key of stageKeys){
+   const text=D.productPrompts[key],el=$('pmFull-'+key),selector='[aria-controls="pmFull-'+key+'"]';
+   check(text&&el.hidden&&!el.children.length&&el.textContent===text,'静态原文 '+key);
+   copyStage(key);
+   check(writes[writes.length-1]===text&&el.hidden,'直接复制 '+key);
+   click(selector);
+   check(!el.hidden&&find(selector).getAttribute('aria-expanded')==='true'&&
+     document.documentElement.scrollWidth<=innerWidth+1,'只读全文和宽度 '+key);
+   click(selector);check(el.hidden,'收起全文 '+key);
+  }
+  check(writes.length===3,'三次点击对应三次复制');
+  // 同步抛错模拟浏览器拒绝访问，仍在此次用户点击中执行选择与回退。
+  navigator.clipboard.writeText=()=>{throw Error('拒绝访问')};
+  let selected='';
+  document.execCommand=cmd=>{selected=String(getSelection());return cmd==='copy'};
+  copyStage('revise');
+  check(selected===D.productPrompts.revise&&$('pmFull-revise').hidden&&find('.pmStage:nth-child(2) .pmResult').textContent.includes('已复制'),'兼容复制');
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});
+  document.execCommand=()=>false;
+  copyStage('docs');
+  check(!$('pmFull-docs').hidden&&find('.pmManual').textContent.includes('Ctrl+C')&&String(getSelection())===D.productPrompts.docs,'手动复制兜底');
+  getSelection().removeAllRanges();
+ }finally{
+  if(clipboard)Object.defineProperty(navigator,'clipboard',clipboard);else delete navigator.clipboard;
+  document.execCommand=oldCommand
+ }
+ act('legacy');stage(0);act('next');stage(0);
  click('[data-pm="example"][data-index="0"]');check($('pm-name').value==='股智控','实际示例');
+ act('stages');promptSpace();
+ act('legacy');stage(0);check($('pm-name').value==='股智控','往返保留旧版草稿');
  act('prompt');check($('pmPromptText').value.includes('股智控'),'初始需求提示词');
  $('pmAI').value='Codex';$('pmAI').dispatchEvent(new Event('change'));check($('pmPromptText').value.includes('AGENTS.md'),'切换助手');
  act('close');act('next');stage(1);
@@ -67,6 +106,7 @@
  click('[data-slot="周三 14:00"]');click('[data-mock="add"]');
  check(find('[data-slot="周三 14:00"]').disabled,'已约时段');
  type('[data-label]','周三 14:00');click('[data-mock="add"]');check(find('.pmMStatus').textContent.includes('冲突'),'重约检查');
+ openPage('home');openPage('product');promptSpace();
  check(JSON.stringify(D)===before,'项目只读');
  openPage('home');
 })();

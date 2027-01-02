@@ -89,7 +89,7 @@ def main():
                                     capture_output=True, encoding='utf-8', errors='replace', timeout=60)
             if result.returncode or not re.search(r'<body[^>]*>UI-PASS-16\s*</body>', result.stdout):
                 raise SystemExit(size + ' 交互检查失败 ' + result.stdout[-300:] + result.stderr[-500:])
-            print(size, '16 个分区、产品规划、40 个场景、导航、检索、筛选、详情、离线重置与宽度检查通过')
+            print(size, '16 个分区、三阶段提示词、旧版产品工作区、40 个场景、导航、检索、筛选、详情、离线重置与宽度检查通过')
 
 
 if __name__ == '__main__':
