@@ -1,8 +1,8 @@
-# AI Development Template · English quick start
+# AI Development Template v2.2.3 · English quick start
 
 [中文完整教程](README.md) · [Releases](https://github.com/xxxxsn/ai-development-template/releases/latest) · [Changelog](CHANGELOG.md)
 
-Keep project decisions, tasks, handoffs and test evidence in the repository so that Claude Code, Codex or a teammate can resume work from the same files. The main guide, command output and generated documents are primarily in Chinese. This page covers the first session, a return visit and a move to another machine.
+Keep project decisions, tasks, handoffs and test evidence in the repository so that Claude Code, Codex or a teammate can resume work from the same files. The main guide, command output and generated documents are primarily in Chinese. If you are still exploring an idea, [start with a prototype](#turn-a-rough-idea-into-one-testable-development-task). The rest of this guide covers the first coding session, a return visit and a move to another machine.
 
 ## Start a disposable project
 
@@ -56,19 +56,56 @@ Before leaving, save a handoff with the actual checks, results, unresolved risks
 
 When moving computers, transfer your intended work through your usual reviewed workflow. Include new coordination files and the baseline at `.ai-template/baseline.json`. Keep secrets and local backups private. On the new machine check your branch, expected commit and dependencies, then run `doctor`, `start` and the relevant project tests.
 
-## Turn a rough idea into a reviewed prototype
+## Turn a rough idea into one testable development task
 
-Run `python aikit.py dashboard` and select **AI 产品经理**. Copy any of the three prompts directly into Claude Code or Codex. Describe your idea in that conversation. The dashboard never sends the prompt, reads the conversation, or calls an AI service. The prompts work in either assistant without selecting a provider.
+The **AI 产品经理** workspace in v2.2.3 contains six independent prompts for Claude Code and Codex. The prompts and on-screen examples are in Chinese. You can add your own instructions in the assistant, including your preferred response language. The workspace does not require an API key, send messages, read conversations or authorize changes.
 
-1. **生成原型** · `python aikit.py product prompt create` asks for an offline, clickable HTML file with a short walkthrough. If the assistant already has the idea, send the prompt as is.
-2. **修改原型** · `python aikit.py product prompt revise` asks for an updated file with the original preserved. When switching tools, supply the exact file and your feedback.
-3. **确认后生成开发文档** · `python aikit.py product prompt docs` requires explicit approval of the reviewed version before documenting the product, interactions, architecture, data, interfaces, acceptance tests and tasks. Authorizing these documents does not start implementation.
+### Open the workspace
 
-The **旧版工作区** entry retains the earlier local planner and its paired exports. Formal review is optional for new users. If enabled, check `product status`, use the matching plan and prototype, respect the approval record and verify `product check`. Ordinary HTML files cannot be imported as a paired review package. The separate library of 40 scenarios is still available via `python aikit.py prompt list`. See the [product guide](scripts/AI产品经理.md) and [prompt guide](scripts/AI提示词中心.md).
+Run `python aikit.py dashboard` and choose **AI 产品经理**. Keep the terminal open while using the local dashboard. To take just the six prompts with you, run this command from the extracted template directory.
 
-## Explore v2.2.2 and upgrade safely
+```bash
+python aikit.py product export --output ../pm.html
+```
+
+Choose a **new** `.html` filename in an existing directory outside both the tool and the project. Open the result in a browser. This standalone workspace contains built-in prompts, 30 examples and a guide, with no project data. You can use it offline. A full `dashboard --output` snapshot can contain project information and needs a separate privacy review. Your assistant will create a third kind of file, the interactive prototype of your product. Keep that file in a dedicated draft directory or in your project.
+
+Select a stage, use **查看提示词** to review the text and click the blue copy button. **全部提示词** offers quick access to all six. If the browser blocks clipboard access, copy the selected text manually. Paste one prompt into the assistant with access to your project. Add the details there, then send it. If you have already explained the idea in the same conversation, you can paste the first prompt without repeating yourself.
+
+### Choose the right stage
+
+Run `python aikit.py product prompt list` for the six names. The commands below print the same general-purpose text as the workspace. They do not send the text to a model or write it to your clipboard.
+
+| Stage | Terminal command | What to add in the assistant | What to expect |
+| --- | --- | --- | --- |
+| 生成原型 · Prototype | `python aikit.py product prompt create` | A user and a problem, even if you cannot name the features yet | A self-contained, clickable HTML file, an example path through it and assumptions to check |
+| 修改原型 · Revise | `python aikit.py product prompt revise` | The file you tried, what felt wrong and what should stay intact | A new file, a comparison with the previous version and steps to retest |
+| 检查遗漏 · Find gaps | `python aikit.py product prompt gaps` | A specific prototype and any concerns you have | A read-only report of missing scenarios, risks and ways to reproduce them |
+| 生成开发文档 · Document | `python aikit.py product prompt docs` | Your explicit confirmation of the file, version and agreed scope | Working documents, traceability, acceptance criteria and a handoff |
+| 核对一致性 · Cross-check | `python aikit.py product prompt audit` | The agreed prototype, document index and relevant decisions | A read-only review in both directions, with conflicts, missing evidence and blockers |
+| 开始开发 · Implement | `python aikit.py product prompt develop` | Separate permission to begin one specific task with clear limits | A readiness check, followed by implementation, tests and a handoff if authorized and unblocked |
+
+You can revise and review as often as needed. Existing projects can start at the relevant stage. The example selector changes the illustration only. Chat, appointments, business approvals, desktop apps and command-line utilities each have six example messages. None of those messages, sample approvals or project names is included in the copied prompt.
+
+### Try a practical example
+
+Start with “I want a chat app for friends. We keep losing the latest dinner arrangements in a busy group conversation.” Open the assistant’s HTML file and see if you can find the final time and location after a dozen new messages. Ask for a revised prototype that keeps the arrangement at the top of the chat. Check what happens when the organizer changes the time and then cancels the edit. Run the gaps review to look for edge cases such as someone joining after the update.
+
+Once you have tested the actual file, identify the approved version and scope in the conversation. Ask for the design documents. Cross-check who can edit the arrangement, which values are stored and which tests cover cancellation. A mismatch between organizer-only editing in the prototype and unrestricted writes in the API design calls for a decision and another check. When ready, authorize a small task such as local text exchange between two test users. Keep any unresolved group features out of that task. Selecting the last stage does not give the assistant permission to write code.
+
+For a command-line project, an HTML prototype can simulate arguments, a terminal session and files before and after a dry run. Ask the assistant to document input formats, exit codes and recovery instead of assuming every product needs a web service or a database. See the [complete worked examples](README.md#product-start).
+
+### Move to another assistant or use project-level review
+
+Carry the prototype, change notes, confirmation record, design files, audit findings and unfinished tasks as appropriate. If a read-only report is only in a conversation, transfer its relevant findings explicitly. The standalone prompt workspace does not preserve your project or chat history.
+
+Teams using formal review should run `python aikit.py product status` in the project workspace and follow the [review guide](README.md#product-review). Prepare a matching plan and HTML file according to the [product manual](scripts/AI产品经理.md). Use `python aikit.py product pair --plan ../review/plan.json` to inspect the required markers before importing. A copied prompt cannot change a review status. The independent library of **40 everyday scenarios** is available with `python aikit.py prompt list`. See the [prompt guide](scripts/AI提示词中心.md) for project-aware templates.
+
+## Explore v2.2.3 and assess an upgrade
 
 Use `python aikit.py COMMAND --help` with `preferences`, `memory`, `scan`, `trace`, `impact`, `dashboard` or `team` for personal settings, durable project notes, repository inventory, traceability, change review, a local dashboard and coordination across tasks.
+
+You can export the standalone workspace from the new template without changing an existing project. The six-stage workspace has no form for restoring historical browser drafts. Preserve original files, review decisions and any materials you need in the source environment before upgrading. An old HTML snapshot will not update itself.
 
 From a clean newer template, run `python aikit.py upgrade --target ../existing --check`. Read the proposed changes and resolve conflicts before applying. Save the local backup ID if you proceed. Rollback requires the backup and the original workspace location. See the [Chinese upgrade guide](scripts/升级与回滚.md) for details.
 

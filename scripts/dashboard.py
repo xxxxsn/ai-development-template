@@ -3,7 +3,6 @@ import sys
 sys.dont_write_bytecode = True
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
 import os
 from pathlib import Path
 import re
@@ -21,8 +20,8 @@ from doctor import LABELS, git_report, inventory
 from team import assignments, business
 from upgrade import RELEASE
 from product import summary
-from product_prompts import PROMPTS
-from prompt_center import embed, asset
+import product_prompts
+from prompt_center import embed
 
 MASK = re.compile(r'(?i)(?:gh[pousr]_|github_pat_|glpat-|sk-|xox[baprs]-)[a-zA-Z0-9_-]{10,}|'
                   r'(?:bearer\s+|(?:password|token|secret|api[_-]?key|密码|密钥|口令)\s*[=:：]\s*)\S+|'
@@ -157,13 +156,13 @@ def render(root, live):
     data = model(root)
     data['live'] = live
     # 固定的发行正文不走项目字段的 550 字脱敏摘要。仍经下方 JSON 转义。
-    data['productPrompts'] = PROMPTS
-    encoded = json.dumps(data, ensure_ascii=False).replace('<', r'\u003c').replace('>', r'\u003e').replace('&', r'\u0026')
+    data.update(product_prompts.payload())
+    encoded = product_prompts.script_json(data)
     html = read(ROOT, 'scripts/dashboard.html')
     if html.count('/*AIKIT_PAYLOAD*/') != 1:
         raise ValueError('面板模板不完整')
     # 只加载本工具随附的 UI。绝不将 --root 下任意原型、脚本或审批正文嵌入工作台。
-    ui = embed() + '\n' + asset('scripts/product_panel.html', 512 * 1024)
+    ui = embed() + '\n' + product_prompts.panel()
     return html.replace('</body>', ui + '\n</body>').replace('/*AIKIT_PAYLOAD*/', encoded, 1).encode('utf-8')
 
 
@@ -215,6 +214,15 @@ def serve(root, port, open_browser):
             print('面板已关闭。')
 
 
+def output_path(destination, root):
+    """两种离线导出都只能在工程和工具外部创建新文件，不替换已有输出。"""
+    path = Path(os.path.abspath(destination.expanduser()))
+    if (path.suffix.lower() != '.html' or path.is_relative_to(business(root)) or path.is_relative_to(business(ROOT))
+            or any(linklike(p) for p in (path, *path.parents)) or not path.parent.is_dir() or path.exists()):
+        raise ValueError('请用项目和工具目录之外、已有物理目录下未占用的 .html 路径')
+    return path
+
+
 def main():
     p = cli(__doc__)
     p.add_argument('--port', type=int, default=0, help='本机端口，默认自动分配')
@@ -224,10 +232,9 @@ def main():
     root = a.root.resolve()
     if a.output is None:
         return serve(root, a.port, not a.no_open)
-    path = Path(os.path.abspath(a.output.expanduser()))
-    if (path.suffix.lower() != '.html' or path.is_relative_to(business(root)) or path.is_relative_to(ROOT)
-            or any(linklike(p) for p in (path, *path.parents)) or not path.parent.is_dir() or a.port):
-        p.error('请用项目和工具目录之外、已有物理目录下未占用的 .html 路径，离线模式无端口')
+    if a.port:
+        p.error('离线模式无端口')
+    path = output_path(a.output, root)
     html = render(root, False)
     with path.open('xb') as output:
         output.write(html)

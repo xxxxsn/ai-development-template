@@ -1,112 +1,125 @@
-// 随 tests/browser_dashboard.py 在新建离线工作区执行。拦截下载，验证两种文件的确切内容。
-(()=>{
+// 在隔离的浏览器配置中拦截复制，验证工作台与独立导出的全部入口。
+// 只对测试页操作，不读写系统剪贴板，不把项目数据发往其他服务。
+;(()=>{
  'use strict';
- const check=(value,label)=>{if(!value)throw new Error('产品经理 · '+label)};
+ const check=(ok,label)=>{if(!ok)throw new Error('产品经理 · '+label)};
  const find=s=>document.querySelector(s);
- function click(s){const el=find(s);check(el,'未找到 '+s);el.click()}
- const act=action=>click('[data-pm="'+action+'"]');
- const stage=n=>check(find('#pmRoot [aria-current="step"]').dataset.index===String(n)&&document.documentElement.scrollWidth<=innerWidth+1,'步骤与宽度 '+n);
- const type=(s,text)=>{const el=find(s);el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))};
- const before=JSON.stringify(D);
- // 三段共用提示词的内容完全由工具提供，页面不要求填写任何信息。
- openPage('product');
- const stageKeys=['create','revise','docs'],writes=[];
- const copyStage=k=>click('[data-pm="copy-stage"][data-stage="'+k+'"]');
- const promptSpace=()=>check($('pmStages')&&!find('#pmRoot input,#pmRoot textarea,#pmRoot select,[data-pm="import"]')&&
-  find('#intro').innerText.includes('Claude Code')&&find('#intro').innerText.includes('Codex')&&
-  document.querySelectorAll('#pmStages [data-pm="copy-stage"]').length===3,'默认纯提示词入口');
- promptSpace();
- const clipboard=Object.getOwnPropertyDescriptor(navigator,'clipboard'),oldCommand=document.execCommand;
- try{
-  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>writes.push(text)}});
-  for(const key of stageKeys){
-   const text=D.productPrompts[key],el=$('pmFull-'+key),selector='[aria-controls="pmFull-'+key+'"]';
-   check(text&&el.hidden&&!el.children.length&&el.textContent===text,'静态原文 '+key);
-   copyStage(key);
-   check(writes[writes.length-1]===text&&el.hidden,'直接复制 '+key);
-   click(selector);
-   check(!el.hidden&&find(selector).getAttribute('aria-expanded')==='true'&&
-     document.documentElement.scrollWidth<=innerWidth+1,'只读全文和宽度 '+key);
-   click(selector);check(el.hidden,'收起全文 '+key);
+ const all=s=>Array.from(document.querySelectorAll(s));
+ const click=s=>{const el=find(s);check(el,'未找到 '+s);el.click()};
+ const embedded=typeof D!=='undefined';
+ const model=embedded?D:JSON.parse(find('#pmModel').textContent);
+ const before=JSON.stringify(model);
+ const stages=model.productStages, examples=model.productExamples;
+ const keys=['create','revise','gaps','docs','audit','develop'];
+ const titles=['生成原型','修改原型','检查遗漏','生成开发文档','核对一致性','开始开发'];
+ const stage=i=>click('#pmStages [data-n="'+i+'"]');
+ const width=label=>{
+  check(document.documentElement.scrollWidth<=innerWidth+1,'页面超宽 '+label);
+  for(const el of all('#pmStages,#pmWork,.heroContent,#pmExamples,#pmModal[open],#pmModal[open] .dialogbody')){
+   check(el.scrollWidth<=el.clientWidth+1,'容器超宽 '+label+' '+(el.id||el.className));
   }
-  check(writes.length===3,'三次点击对应三次复制');
-  // 同步抛错模拟浏览器拒绝访问，仍在此次用户点击中执行选择与回退。
+ };
+ if(embedded){
+  openPage('product');
+  check(find('#pmNav').getAttribute('aria-current')==='page','主导航高亮');
+  check(find('#intro').innerText.includes('Claude Code')&&find('#intro').innerText.includes('Codex'),'工具说明');
+ }else{
+  check(!find('#model')&&!find('#pmNav')&&document.body.classList.contains('pmStandalone'),'独立页模式');
+  check(Object.keys(model).sort().join(',')==='productExamples,productPrompts,productStages','独立版只含通用资料');
+ }
+ check(find('#pmReview').hidden,'未启用审核时隐藏状态框');
+ check(stages.map(s=>s.key).join(',')===keys.join(',')&&stages.map(s=>s.nav).join(',')===titles.join(','),'六个阶段');
+ check(all('#pmStages button').length===6&&all('#pmExamples button').length===5,'阶段和示例入口');
+ check(examples.map(x=>x[0]).join(',')==='聊天软件,门店预约,企业审批,桌面软件,命令行工具','五组项目');
+ check(!find('#pmRoot input,#pmRoot textarea,#pmRoot select,[data-pm="legacy"]'),'没有前置表单和旧版入口');
+ const selected=i=>{
+  const current=all('#pmStages [aria-current="step"]');
+  check(current.length===1&&+current[0].dataset.n===i,'所选阶段 '+keys[i]);
+  check(find('#pmHeadline').textContent===stages[i].h&&find('#pmCopy').textContent===stages[i].copy,'阶段内容 '+keys[i]);
+  check(find('#pmArt svg')&&find('#pmStep').innerText.includes('0'+(i+1)),'阶段插图和编号 '+keys[i]);
+ };
+ selected(0);
+ click('#pmHelp');check(find('#pmModal').open&&all('#pmDb .guide').length===6,'使用指南');
+ width('指南');click('#pmDf [data-close]');check(!find('#pmModal').open,'退出使用指南');
+ const writes=[];
+ const capture=text=>writes.push(text);
+ const clipboard=Object.getOwnPropertyDescriptor(navigator,'clipboard'),command=document.execCommand;
+ function verifyCopy(selector,i){
+  const count=writes.length;
+  click(selector);
+  check(writes.length===count+1&&writes[count]===model.productPrompts[keys[i]],'复制正文 '+keys[i]+' '+selector);
+ }
+ function checkPreview(i){
+  const el=find('#pmFull');
+  check(find('#pmModal').open&&el&&!el.children.length&&el.textContent===model.productPrompts[keys[i]],'查看原文 '+keys[i]);
+  width('全文 '+keys[i]);
+ }
+ try{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:capture}});
+  for(let i=0;i<keys.length;i++){
+   stage(i);selected(i);
+   for(let j=0;j<examples.length;j++){
+    click('#pmExamples [data-e="'+j+'"]');
+    check(all('#pmExamples [aria-pressed=true]').length===1&&+find('#pmExamples [aria-pressed=true]').dataset.e===j,'切换项目');
+    const text=find('#pmQuote').textContent;
+    check(text&&text===examples[j][2][i]&&!model.productPrompts[keys[i]].includes(text),'示例与正文隔离 '+i+'/'+j);
+    verifyCopy('#pmCopy',i);
+    width(keys[i]+' '+examples[j][0]);
+   }
+   click('#pmPreview');checkPreview(i);
+   verifyCopy('#pmDf [data-copy]',i);
+   click('#pmClose');check(!find('#pmModal').open,'关闭全文');
+   const links=all('#pmNext button').map(b=>+b.dataset.next);
+   check(links.join(',')===stages[i].next.join(','),'后续入口 '+keys[i]);
+   for(const dest of links){
+    click('#pmNext [data-next="'+dest+'"]');selected(dest);
+    check(find('#pmQuote').textContent===examples[4][2][dest],'跨阶段保留示例');
+    stage(i);
+   }
+  }
+  click('#pmAll');
+  check(all('#pmDb [data-copy]').length===6,'全部提示词');
+  width('全部提示词');
+  for(let i=0;i<keys.length;i++){
+   verifyCopy('#pmDb [data-copy="'+i+'"]',i);
+   click('#pmDb [data-read="'+i+'"]');checkPreview(i);
+   click('#pmDf [data-list]');
+  }
+  check(writes.length===42,'主按钮三十次、全文六次、清单六次');
+  click('#pmClose');
+  // 模拟浏览器禁用异步接口，检查原生选区的实际内容。
   navigator.clipboard.writeText=()=>{throw Error('拒绝访问')};
-  let selected='';
-  document.execCommand=cmd=>{selected=String(getSelection());return cmd==='copy'};
-  copyStage('revise');
-  check(selected===D.productPrompts.revise&&$('pmFull-revise').hidden&&find('.pmStage:nth-child(2) .pmResult').textContent.includes('已复制'),'兼容复制');
+  let selectedText='';
+  document.execCommand=cmd=>{
+   const el=document.activeElement;
+   selectedText=el.value.slice(el.selectionStart,el.selectionEnd);
+   return cmd==='copy';
+  };
+  stage(1);click('#pmCopy');
+  check(selectedText===model.productPrompts.revise&&find('#pmCopy').textContent.includes('已复制'),'选区复制');
+  check(!find('#pmRoot textarea'),'临时选区清理');
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});
   document.execCommand=()=>false;
-  copyStage('docs');
-  check(!$('pmFull-docs').hidden&&find('.pmManual').textContent.includes('Ctrl+C')&&String(getSelection())===D.productPrompts.docs,'手动复制兜底');
+  stage(3);click('#pmCopy');
+  checkPreview(3);
+  check(find('#pmDb .warm').textContent.includes('Ctrl+C')&&String(getSelection())===model.productPrompts.docs,'手动复制');
+  getSelection().removeAllRanges();click('#pmDf [data-select]');
+  check(String(getSelection())===model.productPrompts.docs,'重新全选');
   getSelection().removeAllRanges();
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:capture}});
+  verifyCopy('#pmDf [data-copy]',3);click('#pmClose');
  }finally{
   if(clipboard)Object.defineProperty(navigator,'clipboard',clipboard);else delete navigator.clipboard;
-  document.execCommand=oldCommand
+  document.execCommand=command;
  }
- act('legacy');stage(0);act('next');stage(0);
- click('[data-pm="example"][data-index="0"]');check($('pm-name').value==='股智控','实际示例');
- act('stages');promptSpace();
- act('legacy');stage(0);check($('pm-name').value==='股智控','往返保留旧版草稿');
- act('prompt');check($('pmPromptText').value.includes('股智控'),'初始需求提示词');
- $('pmAI').value='Codex';$('pmAI').dispatchEvent(new Event('change'));check($('pmPromptText').value.includes('AGENTS.md'),'切换助手');
- act('close');act('next');stage(1);
- check($('pm-audience').value.includes('投资者'),'领域推荐');
- click('[data-pm="answer"][data-k="audience"][data-index="1"]');check($('pm-audience').value==='个人新手','引导问答');
- type('#pm-pain','难以复盘历史交易');act('suggest');check($('pm-pain').value==='难以复盘历史交易','保留人工内容');
- act('next');stage(2);
- check(document.querySelectorAll('[data-pm-feature]').length===5,'初始功能清单');
- click('[data-pm-feature="F-001"]');click('[data-pm-feature="F-002"]');act('next');stage(2);
- click('[data-pm-feature="F-001"]');click('[data-pm-feature="F-002"]');
- act('add');act('saveFeature');check($('pmError').textContent.length>0,'必填');
- type('#pm-featureName','复核 <img>');type('#pm-description','输入与输出 "测试"');type('#pm-acceptance','提交后核对列表');
- act('saveFeature');check(!find('#pmRoot img'),'功能文本转义');
- click('[data-pm="edit"][data-fid="F-006"]');type('#pm-featureName','已改名');act('saveFeature');
- check(find('#pmRoot').textContent.includes('已改名'),'编辑功能');
- click('[data-pm="remove"][data-fid="F-006"]');act('confirm');
- check(document.querySelectorAll('[data-pm-feature]').length===5,'删除');
- act('next');stage(3);
- for(const el of document.querySelectorAll('.pmMNav button')){
-  el.click();check(el.getAttribute('aria-pressed')==='true','原型导航');
-  click('[data-mock="add"]');check(find('.pmMStatus.pmBad'),'空输入拦截');
-  type('[data-label]','测试 <b>标记</b>');click('[data-mock="add"]');
-  check(document.querySelectorAll('.pmMRow').length===3&&!find('.pmMRow b'),'原型添加和转义');
-  click('[data-mock="toggle"]');check(find('[data-mock="toggle"]').getAttribute('aria-pressed')==='true','切换状态');
-  click('[data-mock="remove"]');click('[data-mock="remove"]');click('[data-mock="reset"]');
-  check(document.querySelectorAll('.pmMRow').length===2,'重置样例');
+ if(embedded){
+  click('#pmPreview');openPage('home');
+  check(!find('#pmRoot')&&!find('#pmTools')&&!find('dialog[open]'),'离开时不残留弹窗、工具或通知');
+  openPage('product');selected(3);
+  check(find('#pmQuote').textContent===examples[4][2][3],'页面切回保留当前选择');
+  click('#refresh');selected(0);
+  check(find('#pmQuote').textContent===examples[0][2][0],'离线重置');
+  openPage('home');
  }
- click('[data-feature="F-001"]');type('[data-label]','新增组合');type('[data-count]','50');click('[data-mock="add"]');
- check(find('.pmMTiles').textContent.includes('370')&&find('.pmMPlug').textContent.includes('13.5%'),'份额图');
- click('[data-feature="F-002"]');click('[data-filter="1"]');
- check(document.querySelectorAll('.pmMRow').length===1,'待复盘筛选');
- click('[data-feature="F-003"]');type('[data-sim]','7');
- check(find('[data-notify]').textContent.includes('样例提醒 A'),'触发状态');
- type('#pm-feedback','保留持仓样例，复查提示语');act('revise');stage(2);act('next');stage(3);act('next');stage(4);
- click('#pmReviewed');check($('pmReviewed').checked&&find('#pmRoot').textContent.includes('product approve --revision'),'人工核对');
- const BlobType=window.Blob,anchorClick=HTMLAnchorElement.prototype.click;
- let last='',captured={};
- try{
-  window.Blob=class extends BlobType{constructor(chunks,opt){super(chunks,opt);last=chunks.join('')}};
-  HTMLAnchorElement.prototype.click=function(){captured[this.download]=last};
-  act('backup');act('json');act('html');
-  const p=JSON.parse(captured['product-plan.json']),html=captured['product-prototype.html'];
-  check(p.reviewed&&p.history.length>1&&p.feedback&&p.features.length===5,'JSON 范围和试用反馈');
-  check(JSON.parse(captured['product-workspace.json']).versions.length>0,'工作区快照');
-  check(/name="ai-kit-plan" content="[0-9a-f]{8}"/.test(html)&&p.features.every(f=>html.includes('data-feature="'+f.id+'"')),'原型编号完整');
-  check(html.includes('Content-Security-Policy')&&html.includes('function mockApp'),'独立原型');
-  click('[data-pm="step"][data-index="2"]');click('[data-pm-feature="F-005"]');
-  act('next');stage(3);act('next');stage(4);check(!$('pmReviewed').checked,'修改后重新核对');
-  act('json');check(JSON.parse(captured['product-plan.json']).features.length===4,'排除项不进入交付');
-  click('[data-pm="restore"][data-index="0"]');act('confirm');stage(2);
-  check(document.querySelectorAll('[data-pm-feature]').length===6,'还原历史快照');
- }finally{window.Blob=BlobType;HTMLAnchorElement.prototype.click=anchorClick}
- click('[data-pm="step"][data-index="0"]');click('[data-pm="example"][data-index="1"]');act('confirm');
- act('next');act('next');act('next');stage(3);
- click('[data-slot="周三 14:00"]');click('[data-mock="add"]');
- check(find('[data-slot="周三 14:00"]').disabled,'已约时段');
- type('[data-label]','周三 14:00');click('[data-mock="add"]');check(find('.pmMStatus').textContent.includes('冲突'),'重约检查');
- openPage('home');openPage('product');promptSpace();
- check(JSON.stringify(D)===before,'项目只读');
- openPage('home');
+ check(JSON.stringify(model)===before,'不更改原始模型或审批信息');
 })();

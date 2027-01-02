@@ -21,7 +21,7 @@ from kit import ROOT, VERSION, dump, entry, linklike, load, pairs, safe
 BASELINE = '.ai-template/baseline.json'
 LEGACY = 'scripts/upgrade-legacy.json'
 MANIFEST = 'scripts/distribution.json'
-RELEASE = '2.2.2'
+RELEASE = '2.2.3'
 PANEL_FILES = ('scripts/dashboard.html', 'scripts/prompt_center.html', 'scripts/product_panel.html')
 ENTRIES = ('AGENTS.md', 'CLAUDE.md')
 ID = r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}-[0-9a-f]{24}'
@@ -130,7 +130,7 @@ def release_files():
 def old_hashes(root, meta, legacy, current):
     """每个已知历史版本独立保存相对 2.0.0 的增量。只信任母版中的发行摘要。"""
     obj = parse(legacy, LEGACY)
-    previous = ('2.1.0', '2.2.0', '2.2.1')
+    previous = ('2.1.0', '2.2.0', '2.2.1', '2.2.2')
     for key in ('2.0.0', '2.0.1', *previous):
         check_map(obj.get(key))
     if meta is not None:

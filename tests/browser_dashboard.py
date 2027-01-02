@@ -66,6 +66,28 @@ def fixture(folder):
     return page.read_text(encoding='utf-8')
 
 
+def standalone_fixture(folder):
+    output = folder / '通用产品经理.html'
+    subprocess.run([sys.executable, '-B', 'aikit.py', 'product', 'export', '--output', str(output)],
+                   cwd=folder / '测试', check=True, stdout=subprocess.DEVNULL, timeout=60)
+    return output.read_text(encoding='utf-8')
+
+
+def probe_page(browser, folder, document, checks, size, marker):
+    # 不修改原始导出。将相同的产品经理探针注入两个副本，使用隔离配置。
+    probe = folder / (marker + '.html')
+    script = checks.replace('</script>', r'<\/script>').rsplit(r'<\/script>', 1)[0]
+    page = document.rsplit('</body>', 1)[0] + script + '</script>\n</body></html>'
+    probe.write_text(page, encoding='utf-8')
+    profile = folder / (marker + '-' + size.replace(',', '-'))
+    result = subprocess.run([browser, '--headless', '--disable-gpu', '--disable-background-networking',
+                             '--no-first-run', '--user-data-dir=' + str(profile),
+                             '--window-size=' + size, '--dump-dom', probe.as_uri()],
+                            capture_output=True, encoding='utf-8', errors='replace', timeout=60)
+    if result.returncode or not re.search(r'<body[^>]*>' + marker + r'\s*</body>', result.stdout):
+        raise SystemExit(size + ' ' + marker + ' 交互检查失败 ' + result.stdout[-300:] + result.stderr[-500:])
+
+
 def main():
     browser = next((p for b in ('google-chrome', 'chromium', 'chromium-browser')
                     if (p := shutil.which(b))), None)
@@ -74,22 +96,25 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory).resolve()
         document = fixture(folder)
-        probe = folder / 'probe.html'
+        standalone = standalone_fixture(folder)
+        from test_prompt_center import BROWSER_PROBE
+        pm = (ROOT / 'tests/browser_product.js').read_text(encoding='utf-8')
+        independent = """
+<script>
+try {
+  /*PRODUCT_PROBE*/
+  document.body.textContent='UI-PASS-PM';
+} catch(err) {
+  document.body.textContent='UI-FAIL '+String(err);
+}
+</script>
+</body>""".replace('/*PRODUCT_PROBE*/', pm)
         for size, mobile in [('1440,900', 'false'), ('390,844', 'true')]:
-            from test_prompt_center import BROWSER_PROBE
-            pm = (ROOT / 'tests/browser_product.js').read_text(encoding='utf-8')
             checks = PROBE.replace('MOBILE_VIEW', mobile).replace('/*PROMPT_PROBE*/', BROWSER_PROBE)
-            checks = checks.replace('/*PRODUCT_PROBE*/', pm).replace('</script>', '<\\/script>')
-            checks = checks.rsplit('<\\/script>', 1)[0] + '</script>\n</body>'
-            body = document.rsplit('</body>', 1)[0] + checks + '</html>'
-            probe.write_text(body, encoding='utf-8')
-            result = subprocess.run([browser, '--headless', '--disable-gpu', '--disable-background-networking',
-                                     '--no-first-run', '--user-data-dir=' + str(folder / mobile),
-                                     '--window-size=' + size, '--dump-dom', probe.as_uri()],
-                                    capture_output=True, encoding='utf-8', errors='replace', timeout=60)
-            if result.returncode or not re.search(r'<body[^>]*>UI-PASS-16\s*</body>', result.stdout):
-                raise SystemExit(size + ' 交互检查失败 ' + result.stdout[-300:] + result.stderr[-500:])
-            print(size, '16 个分区、三阶段提示词、旧版产品工作区、40 个场景、导航、检索、筛选、详情、离线重置与宽度检查通过')
+            checks = checks.replace('/*PRODUCT_PROBE*/', pm)
+            probe_page(browser, folder, document, checks, size, 'UI-PASS-16')
+            probe_page(browser, folder, standalone, independent, size, 'UI-PASS-PM')
+            print(size, '16 个分区、六阶段通用提示词、30 条示例、独立导出、40 个场景、导航、检索、筛选、详情、离线重置与宽度检查通过')
 
 
 if __name__ == '__main__':

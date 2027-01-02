@@ -8,7 +8,7 @@
 
 | 统一命令 | 对应脚本或组合操作 | 详细说明 |
 |---|---|---|
-| `product prompt` | `product.py`、`product_prompts.py` | [显示生成原型、修改原型或确认后整理文档的通用提示词](AI产品经理.md) |
+| `product prompt` | `product.py`、`product_prompts.py` | [列出或显示从原型到开发的六段通用提示词](AI产品经理.md) |
 | `product` | `product.py` | [查看已有审批，按需登记、核对版本及生成基线资料](AI产品经理.md) |
 | `prompt` | `prompt_center.py` | [检索 40 个场景、原文和个人模板](AI提示词中心.md) |
 | `init`、`feature` | `init-project.py`、`add-feature.py` | 创建工作区或在工作区登记需求 |
@@ -44,6 +44,9 @@ kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的�
 | 命令或入口 | 默认结果 | 何时写入 |
 |---|---|---|
 | `prompt list --query 验收`、`prompt show 32` | 控制台输出，不调用模型 | 始终只读。个人模板和偏好由浏览器另行保管 |
+| `product prompt list` | 列出六个键和中文阶段名 | 只读。换成具体阶段名只打印该段正文 |
+| `product export --output ../pm.html` | 直接新建独立的通用 AI 产品经理 | 指定已有目录中的全新 .html 文件，无需 `--apply`，不能放入工程或工具目录 |
+| `product pair --plan ../plan.json` | 按正式审核的结构检查方案，打印配对标记及功能编号 | 只读。标记需在送审的候选 HTML 中自行核实，不改原件、不代替批准 |
 | `product status --json` | 给出审核状态、版本和任务映射 | 始终只读。索引损坏、审批失效返回非零 |
 | `product check` | 未启用的旧工程按原流程通过，启用后需要 ready | 只读。未放行或资料不一致返回非零 |
 | `product begin --idea "一句话"` | 预演启动规划 | `--apply` 新建 `ai/product.json`，进入待审 |
@@ -51,7 +54,7 @@ kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的�
 | `product approve --revision 1 --reviewer 产品负责人 --confirm 确认原型` | 核对当前版本 | 用户已明确确认后才用 `--apply` 保存审批记录 |
 | `product prepare --revision 1` | 预览十份基线资料、P0 工作文件和三张项目表 | `--apply` 批量建立，冲突停止，保留原有项目进度 |
 
-`product` 的受管位置在协作根中。进入旁挂的 `.ai-kit` 或在业务根调用 `python .ai-kit/aikit.py`。`dashboard` 依旧只读，页面生成的草案和备份须手动下载。命令行确认绑定文件摘要与版本，不提供身份认证。若需要强制团队审批，请同时使用既有的仓库权限与代码评审措施。
+`product` 的受管位置在协作根中。进入旁挂的 `.ai-kit` 或在业务根调用 `python .ai-kit/aikit.py`。`dashboard` 只读。产品经理直接复制通用文字，不接收或下载业务草案。正式送审文件由用户与助手依据实际项目准备。命令行确认绑定文件摘要与版本，不提供身份认证。若需要强制团队审批，请同时使用既有的仓库权限与代码评审措施。
 
 ### 新命令的读写范围
 
@@ -70,17 +73,30 @@ kit.py、memory.py 为内部共用模块。distribution.json 是发行母版的�
 
 ### 没有浏览器时如何拿到产品经理提示词
 
-三个子命令只向终端输出 UTF-8 正文。任选一行，复制输出到 Claude Code 或 Codex。不要把命令本身当作提示词发过去。终端不会代写系统剪贴板、执行 AI 任务或把你的项目内容插入正文。
+先用 `python aikit.py product prompt list` 看目录。以下六条命令只向终端输出 UTF-8 正文。任选一行，复制输出到 Claude Code 或 Codex。不要把命令本身当作提示词发过去。终端不会代写系统剪贴板、执行 AI 任务或把你的项目内容插入正文。
 
 | 你现在有什么 | 要执行的命令 | 向 AI 额外提供什么 |
 |---|---|---|
 | 还没有可看的页面 | `python aikit.py product prompt create` | 同一对话已有想法就直接发。新对话末尾添一句谁在何时遇到什么难题 |
 | 手上有一版原型 | `python aikit.py product prompt revise` | 具体版本、可访问的原件和反馈。提供当前对话里没有的信息就行 |
+| 不确定遗漏了什么 | `python aikit.py product prompt gaps` | 原件和本轮目标。若有最担心的场景，可直接补充，要求只列问题与建议 |
 | 试过并决定采用某版 | `python aikit.py product prompt docs` | 明确版本号、范围、同意生成文档的表达和任何保留意见。启用正式审核时先查该工程的审核记录 |
+| 有原型和文档，需要核对 | `python aikit.py product prompt audit` | 原型版本和文档索引，请指出冲突双方的依据及影响，不自动修正 |
+| 允许助手实现一项任务 | `python aikit.py product prompt develop` | 额外提供明确的开工同意、任务范围、验收方法和暂缓事项。核对不通过时先停止 |
 
-在旁挂工程把开头替换成 `python .ai-kit/aikit.py`。没有阶段名、阶段拼写错误或额外添加 `--apply` 时命令会以参数错误退出。用 `python aikit.py product prompt --help` 查看阶段名。仅执行 `python aikit.py product` 仍然查看审核状态。`prompt list` 属于独立的 40 场景目录，产品经理三段没有占用其编号。
+在旁挂工程把开头替换成 `python .ai-kit/aikit.py`。没有阶段名、阶段拼写错误或额外添加 `--apply` 时命令会以参数错误退出。用 `python aikit.py product prompt --help` 查看阶段名。仅执行 `python aikit.py product` 仍然查看审核状态。`prompt list` 属于独立的 40 场景目录，产品经理六段没有占用其编号。
 
 浏览器出现剪贴板授权限制时，展开相应阶段查看全文，或读取上述命令的标准输出。先确认发往哪个项目、哪个对话。仅查看模板不需要建立项目审批。不要用公开粘贴站或实际业务凭据测试复制。
+
+### 独立导出和正式送审如何区分
+
+```bash
+python aikit.py product export --output ../pm.html
+```
+
+这条命令不启动服务器，也不收集项目名称、任务、偏好、审核和原型。命令执行后可以直接打开独立工具。再次导出请换一个未占用的文件名。路径相对终端当前目录，若在 `.ai-kit` 内执行，通常需要使用 `../../pm.html` 或工程外绝对路径。只有想查看实时项目进度或使用 40 个日常场景时才需要完整面板。
+
+当团队要求保存正式审核基线时，按[方案格式与配对方法](AI产品经理.md#review-pair)准备真实的 JSON 和 HTML，先运行 `python aikit.py product pair --plan ../plan.json`。第一行是放到候选原型头部的标记，其余行分别对应方案功能。确认各功能都有可核实的页面或行为，再把相应编号放到正确元素上。不要把通用工作台、面板快照或任意别的 HTML 当作业务原型。配对正确只能说明编号和方案标记相符，仍需亲自试用和审批。普通项目不需要为了复制六段文字创建正式审核。
 
 ## 二、首次初始化
 

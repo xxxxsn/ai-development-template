@@ -44,8 +44,10 @@ HELP = """AI 通用开发模板 v%s    python aikit.py 命令 [参数]
        verify     显式运行本地验证，记录结果和关联文件快照
        handoff    预演或保存交接记录
        finish     收工核对，可同时保存本次交接
-规划   product      用 product prompt create、revise 或 docs 取得阶段提示词
-                    用 product status 查看已有项目审核状态
+规划   product      用 product prompt list 查看六个阶段，product prompt create 取得首段
+                    可选 create、revise、gaps、docs、audit、develop
+                    用 product export --output ../pm.html 导出通用工作台
+                    用 product status 查看正式审核，product pair --plan 文件.json 核对标记
        prompt       40 个场景，用 prompt list 或 prompt show 03
 增强   preferences  管理本机偏好或向项目导入可共享字段
        memory       建立、追加、检索六类长期记忆
@@ -183,11 +185,11 @@ def main():
                 'history': '查看任务历史', 'help': '全部命令与用法',
                 'scan': '扫描本地项目', 'trace': '查看需求链路', 'impact': '分析当前 Git 变更',
                 'preferences': '查看本机偏好', 'memory': '长期记忆', 'dashboard': '打开项目面板',
-                'team': '查看协作分工', 'product': 'AI 产品经理 · 查看审核状态',
+                'team': '查看协作分工', 'product': 'AI 产品经理 · 浏览六阶段提示词',
                 'prompt': 'AI 提示词中心 · 查看场景'})
             if not which:
                 return 0
-            args = [which]
+            args = ['product', 'prompt', 'list'] if which == 'product' else [which]
         name, rest = args[0], args[1:]
         if name in ('--version', '-V'):
             print('v' + RELEASE)

@@ -1,4 +1,4 @@
-"""本地产品审核。只读取指定的文本，不执行原型、不调用模型、不替用户批准。"""
+"""通用 AI 产品经理与本地产品审核。提供六段提示词，不调用模型、不替用户批准。"""
 from __future__ import annotations
 
 import argparse
@@ -65,7 +65,7 @@ def decode(raw):
 
 def parse_plan(raw):
     p = decode(raw)
-    require(p.get('format') == 'ai-kit-product/1', '请选择产品经理导出的 product-plan.json')
+    require(p.get('format') == 'ai-kit-product/1', '方案 format 应为 ai-kit-product/1，参见 scripts/AI产品经理.md')
     for k in FIELDS:
         string(p.get(k), k, 100 if k == 'name' else 5000)
     string(p.get('feedback', ''), 'feedback', optional=True)
@@ -87,8 +87,14 @@ def parse_plan(raw):
     return p
 
 
+def read_plan(path):
+    require(path.suffix.lower() == '.json', '需要 .json 方案')
+    text = source(path.absolute(), 2 * 1024 * 1024)
+    return text, parse_plan(text)
+
+
 def pairing(p):
-    """与浏览器稳定配对。只用于避免误选两轮导出文件，审批前后另核对两个全文的 SHA-256。"""
+    """生成配对标记。只用于避免误选两轮文件，审批前后另核对两个全文的 SHA-256。"""
     values = [p[k] for k in FIELDS] + [[[row[k] for k in ITEM] for row in p['features']]]
     data = json.dumps(values, ensure_ascii=False, separators=(',', ':')).encode()
     value = 2166136261
@@ -118,7 +124,7 @@ def match(p, html):
         tags.close()
     except (AssertionError, ValueError) as exc:
         raise ValueError('原型文件无法解析，请重新导出') from exc
-    require(tags.keys == [pairing(p)], '原型与方案版本不一致，请重新从同一方案导出两个文件')
+    require(tags.keys == [pairing(p)], '原型与方案版本不一致，请对照 product pair 的结果核对原件和方案')
     require(tags.ids == {f['id'] for f in p['features']}, '原型功能清单与方案不符，请核对全部编号')
 
 
@@ -393,13 +399,37 @@ def main():
         if action == 'approve':
             sub.add_argument('--reviewer', required=True, help='确认原型的产品负责人')
             sub.add_argument('--confirm', required=True, choices=['确认原型'], help='仅在用户明确同意当前版本后使用')
-    from product_prompts import PROMPTS
-    stage = group.add_parser('prompt', allow_abbrev=False, help='显示 Claude Code 与 Codex 通用的阶段提示词')
-    stage.add_argument('stage', choices=tuple(PROMPTS), help='create 生成原型，revise 修改原型，docs 确认后生成开发文档')
-    stage.add_argument('--root', type=workspace, default=argparse.SUPPRESS, help='兼容协作根参数，不提取项目资料')
+    from product_prompts import PROMPTS, STAGES, standalone
+    stage = group.add_parser('prompt', allow_abbrev=False, help='显示 Claude Code 与 Codex 共用的六阶段提示词')
+    stage.add_argument('stage', choices=('list', *PROMPTS), help='list 列出阶段。' +
+                       '，'.join(row['key'] + ' ' + row['nav'] for row in STAGES))
+    export = group.add_parser('export', allow_abbrev=False, help='导出不含项目资料的通用产品经理工作台')
+    export.add_argument('--output', type=Path, required=True, help='项目外尚未使用的 .html 文件路径')
+    pair = group.add_parser('pair', allow_abbrev=False, help='只读检查正式审核方案，打印 HTML 配对和功能标记')
+    pair.add_argument('--plan', required=True, type=Path, help='供正式送审使用的 UTF-8 JSON 方案')
+    for sub in (stage, export, pair):
+        sub.add_argument('--root', type=workspace, default=argparse.SUPPRESS, help='协作根，不提取项目资料')
     a = parser.parse_args()
     if a.action == 'prompt':
-        print(PROMPTS[a.stage])
+        if a.stage == 'list':
+            for row in STAGES:
+                print(row['key'], row['nav'])
+        else:
+            print(PROMPTS[a.stage])
+        return 0
+    if a.action == 'pair':
+        _, plan = read_plan(a.plan)
+        print(f'<meta name="ai-kit-plan" content="{pairing(plan)}">')
+        for feature in plan['features']:
+            print(f'data-feature="{feature["id"]}"')
+        return 0
+    if a.action == 'export':
+        from dashboard import output_path
+        path = output_path(a.output, a.root.resolve())
+        html = standalone()
+        with path.open('xb') as output:
+            output.write(html)
+        print('已导出六阶段 AI 产品经理，仅含通用提示词、示例和使用指南。', path)
         return 0
     root, action = a.root.resolve(), a.action or 'status'
     config = load(root)
@@ -429,12 +459,11 @@ def main():
     if action == 'begin':
         require(status == 'inactive', '已有产品流程，请更新方案并按新版本导入')
         rec.update(idea=string(a.idea, '最初想法'), started=TODAY())
-        print('已进入需求阶段。用 AI 产品经理复制阶段提示词，到 Claude Code 或 Codex 说明想法。正式送审请用旧版工作区的配套资料。')
+        print('已进入需求阶段。用 AI 产品经理复制阶段提示词，到 Claude Code 或 Codex 说明想法。如需正式送审，请按 scripts/AI产品经理.md 准备方案和原型，用 product pair 核对标记。')
     elif action == 'import':
         require(a.plan.suffix.lower() == '.json' and a.prototype.suffix.lower() == '.html', '需要 .json 方案和 .html 原型')
-        text = source(a.plan.absolute(), 2 * 1024 * 1024)
+        text, plan = read_plan(a.plan)
         html = source(a.prototype.absolute(), 6 * 1024 * 1024)
-        plan = parse_plan(text)
         match(plan, html)
         if status == 'ready':
             previous = set(current.get('tasks', {}).values())

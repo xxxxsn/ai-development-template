@@ -1,4 +1,4 @@
-"""从真实日常入口验证新手流程、隔离、审查版本及旧工作区退化处理。"""
+"""从真实日常入口验证六阶段通用工作台、资料隔离和独立正式审核。"""
 import json
 import re
 import os
@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from product import pairing, DOCUMENTS
-from product_prompts import PROMPTS
+from product_prompts import PROMPTS, STAGES, EXAMPLES, payload, script_json
 
 
 class ProductTests(unittest.TestCase):
@@ -50,23 +50,33 @@ class ProductTests(unittest.TestCase):
         payload = json.loads(re.search(r'id="model">(.+?)</script>', output.read_text(encoding='utf-8'))[1])
         self.assertEqual(payload['product']['status'], 'draft')
         self.assertEqual(payload['productPrompts'], PROMPTS)
-        self.assertEqual(set(PROMPTS), {'create', 'revise', 'docs'})
+        self.assertEqual(tuple(PROMPTS), ('create', 'revise', 'gaps', 'docs', 'audit', 'develop'))
+        self.assertEqual(payload['productStages'], STAGES)
+        self.assertEqual(payload['productExamples'], EXAMPLES)
         self.assertGreater(len(PROMPTS['docs']), 550, '覆盖普通项目摘要截断边界')
         for stage in PROMPTS:
             text = self.product('prompt', stage).rstrip()
             self.assertEqual(text, payload['productPrompts'][stage])
             for private in ('只在磁盘留存的测试想法', self.p['name'], '股智控', str(self.project)):
                 self.assertNotIn(private, text)
-            for word in ('AGENTS.md', 'CLAUDE.md', '不构成批准', '不写业务代码', '不推送'):
+            for word in ('AGENTS.md', 'CLAUDE.md', '不把它们或复制提示词的动作视为用户确认', '推送'):
+                self.assertIn(word, text)
+            if stage != 'develop':
+                self.assertIn('不编写业务代码', text)
+            for word in ('核对工作目录', '遵守已有审批流程'):
                 self.assertIn(word, text)
         self.assertEqual(before, {p: p.read_bytes() for p in self.project.rglob('*') if p.is_file()})
 
     def test_stage_specific_contracts_and_prompt_errors(self):
         for stage, words in {
-                'create': ('当前对话', '直接画出第一版', '独立 HTML', '模拟数据', '离线可用', '可打开'),
-                'revise': ('原文件另存', '递增版本号', '保留原版', '复查', '旧版的确认不能沿用'),
-                'docs': ('明确认可', '暂停建档', 'draft', 'approved', 'ready', 'stale', 'invalid',
-                         '接口方法', '数据表字段', '验收', '交接', '待决问题', '等我另外明确要求开始开发'),
+                'create': ('当前对话', '第一份交付物', '独立的 HTML', '模拟数据', '离线可用',
+                           '没有图形界面', '不预设行业', '推迟'),
+                'revise': ('原件', '递增版本号', '保留旧版', '回归', '旧版确认不能自动沿用'),
+                'gaps': ('只评审', '影响核心流程', '触发步骤', '需要真实系统才能验证'),
+                'docs': ('核实我的确认', '暂停', '相对路径', '接口', '字段', '验收', '交接',
+                         '不适用', '不要把写完文档当作测试或开发已经完成'),
+                'audit': ('只读核对', '反查', '不适用', '阻止', '复查', '不更改文件'),
+                'develop': ('不构成开工授权', '本轮任务范围', '暂停', '回归', '不擅自', '交接', '验收'),
         }.items():
             for word in words:
                 self.assertIn(word, PROMPTS[stage])
@@ -75,6 +85,70 @@ class ProductTests(unittest.TestCase):
         self.product('prompt', 'docs', '--apply', ok=False)
         self.assertFalse((self.project / 'ai/product.json').exists())
         self.assertEqual(self.status(), 'inactive')
+
+    def test_six_stages_and_thirty_examples_are_independent(self):
+        self.assertEqual(self.product('prompt', 'list').splitlines(),
+                         ['create 生成原型', 'revise 修改原型', 'gaps 检查遗漏',
+                          'docs 生成开发文档', 'audit 核对一致性', 'develop 开始开发'])
+        self.assertEqual([s['key'] for s in STAGES], list(PROMPTS))
+        self.assertEqual(len(set(PROMPTS.values())), 6)
+        self.assertEqual([row[0] for row in EXAMPLES],
+                         ['聊天软件', '门店预约', '企业审批', '桌面软件', '命令行工具'])
+        self.assertTrue(all(len(row[2]) == 6 for row in EXAMPLES))
+        sentences = {line for row in EXAMPLES for line in row[2]}
+        self.assertEqual(len(sentences), 30)
+        for i, row in enumerate(STAGES):
+            self.assertTrue(all(isinstance(j, int) and 0 <= j < 6 and i != j for j in row['next']))
+            text = PROMPTS[row['key']]
+            self.assertNotRegex(text, '股智控|群聊|理发师|报销单|照片按月|v002|Spring Boot|MySQL')
+            self.assertFalse(any(s in text for s in sentences))
+        raw = {'sample': '</script><script>throw 1</script>&'}
+        self.assertNotIn('<', script_json(raw))
+        self.assertEqual(json.loads(script_json(raw)), raw)
+
+    def test_standalone_export_no_project_and_no_overwrite(self):
+        self.send('--apply')
+        files = lambda: {p: p.read_bytes() for p in self.project.rglob('*') if p.is_file()}
+        before = files()
+        page = self.base / '通用 产品经理.html'
+        self.product('export', '--output', page)
+        body = page.read_text(encoding='utf-8')
+        packed = json.loads(re.search(r'id="pmModel">(.+?)</script>', body)[1])
+        self.assertEqual(packed, payload())
+        for private in ('neverEmbedPrivatePrototype', self.p['name'], self.p['idea'], str(self.base),
+                        'id="model"', '旧版工作区', 'product-workspace.json', '股智控'):
+            self.assertNotIn(private, body)
+        self.assertIn("connect-src 'none'", body)
+        self.assertNotRegex(body, r'<script[^>]*\bsrc=|<link[^>]*\bhref=')
+        for out in (page, self.project / 'out.html', self.base / 'bad.md', self.base / 'missing/file.html'):
+            self.product('export', '--output', out, ok=False)
+        self.assertEqual(page.read_text(encoding='utf-8'), body)
+        self.assertEqual(files(), before)
+        self.product('export', '--apply', '--output', self.base / 'no.html', ok=False)
+        # 同一发行版从母版导出应逐字节相同，包括项目已送审的情形。
+        other = self.base / '母版.html'
+        self.cli = ROOT / 'aikit.py'
+        self.product('export', '--output', other)
+        self.assertEqual(other.read_bytes(), page.read_bytes())
+
+    def test_pair_is_read_only_and_import_uses_same_markers(self):
+        before = self.plan.read_bytes()
+        marks = self.product('pair', '--plan', self.plan).splitlines()
+        self.assertEqual(marks, [f'<meta name="ai-kit-plan" content="{pairing(self.p)}">',
+                                 'data-feature="F-001"', 'data-feature="F-002"', 'data-feature="F-003"'])
+        self.assertEqual(before, self.plan.read_bytes())
+        self.assertEqual(self.status(), 'inactive')
+        self.proto.write_text(marks[0] + ''.join('<p ' + x + '>试用</p>' for x in marks[1:]), encoding='utf-8')
+        self.send()
+        self.product('pair', '--plan', self.proto, ok=False)
+        self.product('pair', '--plan', self.plan, '--apply', ok=False)
+        self.p['features'][0]['acceptance'] += '再次尝试'
+        self.plan.write_text(json.dumps(self.p), encoding='utf-8')
+        self.assertNotEqual(self.product('pair', '--plan', self.plan).splitlines()[0], marks[0])
+        self.send(ok=False)
+        self.plan.write_text('{"name":"无效方案"}', encoding='utf-8')
+        self.product('pair', '--plan', self.plan, ok=False)
+        self.assertFalse((self.project / 'ai/product.json').exists())
 
     def snapshot(self):
         self.plan.write_text(json.dumps(self.p, ensure_ascii=False), encoding='utf-8')
@@ -235,6 +309,8 @@ class ProductTests(unittest.TestCase):
         (legacy / 'README.md').write_text('业务说明', encoding='utf-8')
         self.run_cli('init', '--target', legacy, '--mode', 'sidecar', '--profile', 'text-reader', '--apply')
         self.cli = legacy / '.ai-kit/aikit.py'
+        self.product('export', '--output', legacy / '禁止.html', ok=False)
+        self.assertIn('gaps 检查遗漏', self.product('prompt', 'list', '--root', legacy))
         self.send('--root', legacy, '--apply')
         self.approve()
         self.product('--root', legacy, 'prepare', '--revision', '1', '--apply')

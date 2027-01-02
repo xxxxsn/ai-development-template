@@ -1,5 +1,28 @@
 # 变更记录
 
+## [v2.2.3](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.3) · 2027-01-02 · 通用 AI 产品经理与六阶段提示词
+
+[新手实战](https://github.com/xxxxsn/ai-development-template/blob/v2.2.3/README.md#product-start) · [六阶段手册](scripts/AI产品经理.md) · [独立导出](https://github.com/xxxxsn/ai-development-template/blob/v2.2.3/README.md#product-export) · [升级与回滚](scripts/升级与回滚.md)
+
+### 先看原型，再决定做什么
+
+- 用 `python aikit.py dashboard` 打开「AI 产品经理」。直接复制当前阶段的提示词，在 Claude Code 或 Codex 里说出想法。只有一句话也能开始，不必在面板中填项目表或接入模型。
+- 六个阶段依次为生成原型、修改原型、检查遗漏、生成开发文档、核对一致性、开始开发。可以返回上一步，也可以从手上已有的成果继续。产品形态、功能和技术选型由实际需求决定。
+- 加入五类项目共 30 条示例。示例与正式提示词分开，避免把示例项目、版本或授权带入自己的工作。前五段停在设计和核对，确认具体原型版本后再建档，收到明确实施授权后才进入第六段。
+- 面板、独立 HTML 和终端共用一份内容。`python aikit.py product prompt list` 列出阶段，`product prompt` 后接 `create`、`revise`、`gaps`、`docs`、`audit` 或 `develop` 即可查看全文。浏览器拒绝写入剪贴板时可以手动复制。
+
+### 从独立体验到团队审核
+
+- `python aikit.py product export --output ../pm.html` 可导出通用工作台。输出到协作根外的新 HTML 文件，不附加当前项目数据。包含项目状态的完整面板快照仍由 `dashboard` 单独提供。
+- 正式产品审核与复制提示词分开。`python aikit.py product pair --plan ../plan.json` 校验计划并列出配对标记和功能编号，便于将确实试用过的文件送审。配对、浏览和复制均不会自动批准或创建开发任务。
+- 原有 40 个场景保留独立编号，更新产品审核说明，移除场景 19 的固定行业假设。中文首页、英文导航、助手入口、协作手册、命令参考及验证说明同步更新。产品经理手册附可直接运行的计划、HTML 和审核实战。
+
+### 升级前请留意
+
+- 本次直接替换原三阶段页面，移除旧工作区及浏览器草稿恢复入口。需要保留旧稿时，先在原版中另存原型、反馈和工作资料。旧离线快照不会自动更新。
+- 工具发行号为 v2.2.3，模板配置结构仍为 `2.0.0`。登记 v2.2.2 发行基线，升级前请先预检，已有正式审核资料按实际状态核对。无需仅为复制提示词启用审批。
+- 回归覆盖六段全文与示例分离、独立导出、复制失败处理、面板切换、正式送审、升级与回滚。测试使用本地内容和模拟交互，不调用外部模型。
+
 ## [v2.2.2](https://github.com/xxxxsn/ai-development-template/releases/tag/v2.2.2) · 2027-01-02 · 把想法告诉 AI，先看原型再写文档
 
 [新手教程](https://github.com/xxxxsn/ai-development-template/blob/v2.2.2/README.md#product-start) · [三阶段完整示例](scripts/AI产品经理.md) · [面板操作](scripts/本地项目面板.md) · [升级和回滚](scripts/升级与回滚.md)

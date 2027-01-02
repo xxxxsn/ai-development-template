@@ -176,9 +176,9 @@ function overview(){
  const ordered=[...D.tasks].sort((a,b)=>Number(b.任务===D.next)-Number(a.任务===D.next));
  const notice=D.errors.length?list(['有 '+D.errors.length+' 项异常，进度和候选任务待核实。请先查看项目体检。'],'err'):'';
  const blocked=D.product&&!['inactive','ready'].includes(D.product.status);
- const hero=blocked?'<div class="card focus"><h2>产品审核</h2><h3>先核对产品方案</h3><p>'+e(D.product.message)+'</p><a class="btn" href="#product">进入 AI 产品经理 →</a></div>':'<div class="card focus"><h2>'+icon(pages[1][2])+' '+(D.errors.length?'待核实的候选':'建议继续')+'</h2>'+
+ const hero=blocked?'<div class="card focus"><h2>产品审核</h2><h3>先核对产品方案</h3><p>'+e(D.product.message)+'</p><a class="btn" href="#product">查看产品审核状态</a></div>':'<div class="card focus"><h2>'+icon(pages[1][2])+' '+(D.errors.length?'待核实的候选':'建议继续')+'</h2>'+
  (m?'<code>'+e(m.任务)+'　/　'+e(m.阶段)+'　/　'+e(m.状态)+'</code><h3>'+e(m.名称)+'</h3><p>'+e(m.action)+'</p><button class="btn" data-task="'+e(m.任务)+'">查看详情　→</button>':'<h3>暂无可接手的任务</h3><p>检查尚未解除的阻塞，或登记下一条需求。</p><a class="btn" href="#tasks">查看看板 →</a>')+'</div>';
- const planning=D.product?.status==='ready'?'<div class="box"><a href="#product"><b>已放行 · 第 '+e(D.product.revision)+' 版</b>　'+e(D.product.message)+'</a></div>':!blocked?'<div class="box"><b>想先试试产品原型？</b>　<a class="link" href="#product">打开 AI 产品经理</a>　<a class="link" href="#prompts">选择 40 个开发场景</a></div>':'';
+ const planning=D.product?.status==='ready'?'<div class="box"><a href="#product"><b>已放行 · 第 '+e(D.product.revision)+' 版</b>　'+e(D.product.message)+'</a></div>':!blocked?'<div class="box"><b>想先看可点击的原型？</b>　<a class="link" href="#product">去 AI 产品经理复制提示词</a>　<a class="link" href="#prompts">选择 40 个开发场景</a></div>':'';
  return notice+planning+metrics()+'<div class="grid">'+card('任务分布',splitOverview(D.stats),'<a class="link" href="#progress">阶段详情 →</a>')+hero+'</div>'+
  '<div class="grid">'+card('近期任务',taskTable(ordered.slice(0,6)),'<a class="link" href="#tasks">全部任务 →</a>')+
  '<div>'+card('项目体检',pair('结构异常',D.errors.length)+pair('提醒',D.warnings.length)+pair('追踪缺口',D.gaps.length),'<a class="link" href="#health">查看 →</a>')+

@@ -80,7 +80,7 @@ class UpgradeTests(unittest.TestCase):
         # 无 Git 的解压版也能测试升级。用隔离副本构造一对匹配的发行基线，
         # 不复用工作区声明作为正式发行依据。另有独立测试直接使用真实历史标签。
         meta = json.loads((root / META).read_text(encoding='utf-8'))
-        self.assertEqual(meta['release'], '2.2.2')
+        self.assertEqual(meta['release'], '2.2.3')
         meta['release'] = '2.2.0'
         (root / META).write_text(json.dumps(meta), encoding='utf-8')
         versions = json.loads((self.new / LEGACY).read_text(encoding='utf-8'))
@@ -157,7 +157,7 @@ class UpgradeTests(unittest.TestCase):
         path = self.app / META
         expected = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(expected['schema'], '2.0.0')
-        self.assertEqual(expected['release'], '2.2.2')
+        self.assertEqual(expected['release'], '2.2.3')
         self.assertIn('无需变更', self.cmd('--apply'))
         # 确保即使伪造的摘要与定制文件一致，也不能把它当作发行版覆盖。
         (self.app / KIT).write_bytes(b'# local changes')
@@ -414,10 +414,10 @@ upgrade.entry(upgrade.main)
                 self.assertIn('ai/tasks/T-002/RESUME.md', preserved)
                 self.assertIn(proof, preserved)
                 before = snapshot(self.app)
-                self.assertIn(version + ' → 2.2.2', self.cmd('--check'))
+                self.assertIn(version + ' → 2.2.3', self.cmd('--check'))
                 self.assertEqual(before, snapshot(self.app))
                 ident = self.apply()
-                self.assertIn('v2.2.2', cli('--version'))
+                self.assertIn('v2.2.3', cli('--version'))
                 for name in PANELS:
                     self.assertEqual((root / name).read_bytes(),
                                      (self.new / name).read_text(encoding='utf-8-sig').encode())
@@ -436,7 +436,7 @@ upgrade.entry(upgrade.main)
                     self.assertIn('仅此项目的私有处理规则', custom.read_text(encoding='utf-8'))
                     self.assertNotIn('仅此项目的私有处理规则', markup)
                 self.assertEqual(json.loads((root / META).read_text(encoding='utf-8'))['release'],
-                                 '2.2.2')
+                                 '2.2.3')
                 cli('check')
                 self.assertIn('继续旧任务的范围核对', cli('context', '--task', 'T-002'))
                 self.assertIn('无需变更', self.cmd('--check'))
@@ -445,6 +445,18 @@ upgrade.entry(upgrade.main)
                 self.assertEqual(before, snapshot(self.app))
                 self.assertIn(tag, cli('--version'))
                 cli('check')
+
+    def test_v222_replaces_workbench_without_changing_business_files(self):
+        self.init('new', self.from_tag('v2.2.2'))
+        entry = str(self.app / 'aikit.py')
+        before = snapshot(self.app)
+        self.assertIn('2.2.2 → 2.2.3', self.cmd('--check'))
+        ident = self.apply()
+        self.assertIn('audit 核对一致性', self.invoke([entry, 'product', 'prompt', 'list']))
+        self.assertIn('无需变更', self.cmd('--check'))
+        self.assertEqual((self.app / 'ai/TASK_BOARD.md').read_bytes(), before['ai/TASK_BOARD.md'])
+        self.cmd('--rollback', ident, '--apply')
+        self.assertEqual(before, snapshot(self.app))
 
     def test_v221_product_upgrade_and_rollback(self):
         """旧审批、配对原型、授权状态和文档不随工具升级或复制提示词而改变。"""
@@ -488,10 +500,10 @@ upgrade.entry(upgrade.main)
 
                 (root / 'docs/本轮评语.md').write_text('保留我的修改意见', encoding='utf-8')
                 before, data = snapshot(self.app), project_data()
-                self.assertIn('2.2.1 → 2.2.2', self.cmd('--check'))
+                self.assertIn('2.2.1 → 2.2.3', self.cmd('--check'))
                 self.assertEqual(before, snapshot(self.app))
                 ident = self.apply()
-                self.assertIn('v2.2.2', cli('--version'))
+                self.assertIn('v2.2.3', cli('--version'))
                 self.assertEqual(json.loads((root / META).read_bytes())['schema'], '2.0.0')
                 if mode == 'adopt':
                     self.assertEqual((root / 'AGENTS.md').read_bytes(), before['AGENTS.md'])
@@ -500,9 +512,9 @@ upgrade.entry(upgrade.main)
                 html = out.read_text(encoding='utf-8')
                 self.assertNotIn('旧版私有演示', html)
                 model = json.loads(html.split('id="model">', 1)[1].split('</script>', 1)[0])
-                self.assertEqual((model['release'], model['product']['status']), ('2.2.2', status))
+                self.assertEqual((model['release'], model['product']['status']), ('2.2.3', status))
                 prompts = model['productPrompts']
-                self.assertEqual(set(prompts), {'create', 'revise', 'docs'})
+                self.assertEqual(set(prompts), {'create', 'revise', 'gaps', 'docs', 'audit', 'develop'})
                 for phase, text in prompts.items():
                     self.assertTrue(text.strip())
                     self.assertEqual(cli('product', 'prompt', phase).strip(), text.strip())
